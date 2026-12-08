@@ -96,6 +96,50 @@ export function ArrowRightIcon({ className }: IconProps) {
   )
 }
 
+export function HeartIcon({ className, filled = false }: IconProps & { filled?: boolean }) {
+  return (
+    <StrokeIcon className={className}>
+      <path
+        d="M12 20.5s-7.5-4.6-9.2-9.4C1.6 7.7 3.7 4.5 7 4.5c2 0 3.4 1 5 3 1.6-2 3-3 5-3 3.3 0 5.4 3.2 4.2 6.6-1.7 4.8-9.2 9.4-9.2 9.4Z"
+        fill={filled ? 'currentColor' : 'none'}
+      />
+    </StrokeIcon>
+  )
+}
+
+export function ArrowUpIcon({ className }: IconProps) {
+  return (
+    <StrokeIcon className={className}>
+      <path d="M12 20V4m-6 6 6-6 6 6" />
+    </StrokeIcon>
+  )
+}
+
+export function ArrowUpRightIcon({ className }: IconProps) {
+  return (
+    <StrokeIcon className={className}>
+      <path d="M7 17 17 7M8 7h9v9" />
+    </StrokeIcon>
+  )
+}
+
+export function CheckIcon({ className }: IconProps) {
+  return (
+    <StrokeIcon className={className}>
+      <path d="m5 12.5 4.5 4.5L19 7.5" />
+    </StrokeIcon>
+  )
+}
+
+export function ZoomIcon({ className }: IconProps) {
+  return (
+    <StrokeIcon className={className}>
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.5-3.5M11 8v6M8 11h6" />
+    </StrokeIcon>
+  )
+}
+
 export function InstagramIcon({ className }: IconProps) {
   return (
     <StrokeIcon className={className}>
@@ -110,6 +154,16 @@ export function FacebookIcon({ className }: IconProps) {
   return (
     <StrokeIcon className={className}>
       <path d="M17.5 3h-3A4.5 4.5 0 0 0 10 7.5V10H7v4h3v7h4v-7h3l1-4h-4V7.5a.5.5 0 0 1 .5-.5h3V3Z" />
+    </StrokeIcon>
+  )
+}
+
+/** TikTok's musical-note mark, drawn as a stroke like the other social icons. */
+export function TikTokIcon({ className }: IconProps) {
+  return (
+    <StrokeIcon className={className}>
+      <path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5" />
+      <path d="M14 3c.3 2.5 2.2 4.4 5 4.6" />
     </StrokeIcon>
   )
 }

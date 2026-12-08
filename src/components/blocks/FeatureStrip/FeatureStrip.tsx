@@ -30,7 +30,7 @@ export function FeatureStrip({ block }: { block: FeatureStripBlock }) {
 
   return (
     <section className={styles.section}>
-      <ul className={styles.list}>
+      <ul className={`${styles.list} reveal-stagger`}>
         {items.map((item) => (
           <li key={item.id} className={styles.item}>
             <span className={styles.icon}>

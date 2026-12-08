@@ -1,5 +1,6 @@
 import Image from 'next/image'
 
+import { InstagramIcon } from '@/components/layout/shared/icons'
 import { SmartLink } from '@/components/layout/shared/SmartLink'
 import type { InstagramGridBlock } from '@/payload-types'
 import { toImageData } from '@/services/products'
@@ -31,7 +32,7 @@ export function InstagramGrid({ block }: { block: InstagramGridBlock }) {
 
   return (
     <section className={styles.section} aria-label={block.heading}>
-      <h2 className={styles.heading}>{block.heading}</h2>
+      <h2 className={`${styles.heading} reveal`}>{block.heading}</h2>
 
       <ul className={styles.grid}>
         {items.map((item) => (
@@ -44,6 +45,9 @@ export function InstagramGrid({ block }: { block: InstagramGridBlock }) {
                 sizes="(min-width: 64rem) 14vw, 33vw"
                 className={styles.image}
               />
+              <span className={styles.overlay} aria-hidden="true">
+                <InstagramIcon className={styles.overlayIcon} />
+              </span>
             </SmartLink>
           </li>
         ))}

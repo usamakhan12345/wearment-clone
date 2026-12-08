@@ -21,7 +21,7 @@ const EDGE_TOLERANCE = 2
 export function ProductCarouselTrack({ products, label }: ProductCarouselTrackProps) {
   const trackRef = useRef<HTMLUListElement>(null)
   const reducedMotion = usePrefersReducedMotion()
-  const [edges, setEdges] = useState({ atStart: true, atEnd: false })
+  const [edges, setEdges] = useState({ atStart: true, atEnd: false, thumb: 1, offset: 0 })
 
   const updateEdges = useCallback(() => {
     const track = trackRef.current
@@ -30,8 +30,17 @@ export function ProductCarouselTrack({ products, label }: ProductCarouselTrackPr
     const atStart = track.scrollLeft <= EDGE_TOLERANCE
     const atEnd = track.scrollLeft + track.clientWidth >= track.scrollWidth - EDGE_TOLERANCE
 
+    // Scroll position as fractions of the whole row, for the progress thumb under the track.
+    const thumb = track.scrollWidth > 0 ? Math.min(1, track.clientWidth / track.scrollWidth) : 1
+    const offset = track.scrollWidth > 0 ? track.scrollLeft / track.scrollWidth : 0
+
     setEdges((current) =>
-      current.atStart === atStart && current.atEnd === atEnd ? current : { atStart, atEnd },
+      current.atStart === atStart &&
+      current.atEnd === atEnd &&
+      current.thumb === thumb &&
+      current.offset === offset
+        ? current
+        : { atStart, atEnd, thumb, offset },
     )
   }, [])
 
@@ -88,6 +97,15 @@ export function ProductCarouselTrack({ products, label }: ProductCarouselTrackPr
           </li>
         ))}
       </ul>
+
+      {edges.thumb < 1 ? (
+        <div className={styles.scrollbar} aria-hidden="true">
+          <span
+            className={styles.scrollbarThumb}
+            style={{ width: `${edges.thumb * 100}%`, marginLeft: `${edges.offset * 100}%` }}
+          />
+        </div>
+      ) : null}
 
       <button
         type="button"

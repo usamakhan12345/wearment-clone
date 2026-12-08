@@ -1,0 +1,85 @@
+@use 'abstracts' as *;
+
+.button {
+  @include button-reset;
+
+  position: fixed;
+  right: var(--space-4);
+  bottom: calc(var(--space-4) + 4.25rem); // sits above the WhatsApp button
+  z-index: var(--z-top-button);
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: var(--color-bg);
+  box-shadow: var(--shadow-md);
+  color: var(--color-primary);
+  opacity: 0;
+  pointer-events: none;
+  translate: 0 1rem;
+  transition:
+    opacity var(--dur) var(--ease-out),
+    translate var(--dur) var(--ease-out),
+    background-color var(--dur-fast) ease,
+    color var(--dur-fast) ease;
+
+  &[data-visible='true'] {
+    opacity: 1;
+    pointer-events: auto;
+    translate: 0 0;
+  }
+
+  &:hover {
+    background: var(--color-primary);
+    color: var(--color-primary-contrast);
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  @include up('md') {
+    right: var(--space-6);
+    bottom: calc(var(--space-6) + 4.25rem);
+  }
+}
+
+.ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  rotate: -90deg;
+}
+
+.track,
+.bar {
+  fill: none;
+  stroke-width: 2.5;
+}
+
+.track {
+  stroke: var(--color-border);
+}
+
+.bar {
+  stroke: var(--color-accent);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.12s linear;
+}
+
+.icon {
+  position: relative;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+// On product pages the phone layout shows a sticky order bar; stay clear of it.
+:global(body[data-sticky-bar='true']) .button {
+  bottom: calc(var(--space-4) + 4.25rem + 4.5rem);
+
+  @include up('md') {
+    bottom: calc(var(--space-6) + 4.25rem);
+  }
+}

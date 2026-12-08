@@ -1,0 +1,40 @@
+.wordmark {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  line-height: 1;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.name {
+  font-family: var(--font-heading);
+  font-size: 1.65rem;
+  font-weight: 600;
+  letter-spacing: 0.32em;
+
+  // Optical correction: the trailing letter-space would otherwise push the word off-centre.
+  margin-right: -0.32em;
+  text-transform: uppercase;
+}
+
+.caption {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-sans);
+  font-size: 0.5625rem;
+  font-weight: 500;
+  letter-spacing: 0.42em;
+  margin-right: -0.42em;
+  text-transform: uppercase;
+
+  &::before,
+  &::after {
+    content: '';
+    width: 0.9rem;
+    height: 1px;
+    background: var(--color-accent);
+  }
+}

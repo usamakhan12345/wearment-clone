@@ -1,4 +1,6 @@
+/** Fallbacks used until the CMS has a site name and tagline (Site settings). */
 export const siteConfig = {
-  name: 'Shemi Product',
-  description: 'Next.js frontend powered by Payload CMS and MongoDB.',
+  name: 'Zier Collections',
+  description:
+    'Zier Collections: contemporary and traditional fashion, crafted for every occasion.',
 } as const

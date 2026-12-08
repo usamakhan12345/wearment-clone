@@ -1,7 +1,7 @@
 @use 'abstracts' as *;
 
 .nav {
-  margin-top: var(--space-12);
+  margin-top: var(--space-16);
 }
 
 .list {
@@ -9,7 +9,8 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: var(--space-1);
+  gap: var(--space-2);
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -24,16 +25,28 @@
   gap: var(--space-1);
   min-width: 2.75rem;
   min-height: 2.75rem;
-  padding-inline: var(--space-2);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-btn);
   color: var(--color-text);
   font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
   text-decoration: none;
 }
 
 .link,
 .step {
+  border: 1px solid var(--color-border);
+  transition:
+    background-color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease,
+    color var(--dur-fast) ease,
+    transform var(--dur) var(--ease-spring);
+
   &:hover {
-    text-decoration: underline;
+    border-color: var(--color-primary);
+    background: var(--color-primary-soft);
+    color: var(--color-primary);
+    transform: translateY(-2px);
   }
 
   &:focus-visible {
@@ -42,7 +55,9 @@
 }
 
 .current {
-  border-bottom: 2px solid var(--color-text);
+  border: 1px solid var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-primary-contrast);
   font-weight: 600;
 }
 

@@ -8,14 +8,14 @@ import { getFooter, getSiteSettings } from '@/services/globals'
 import { toImageData } from '@/services/products'
 
 import { NewsletterForm } from '../NewsletterForm/NewsletterForm'
-import { FacebookIcon, GoogleIcon, InstagramIcon } from '../shared/icons'
+import { FacebookIcon, GoogleIcon, InstagramIcon, TikTokIcon } from '../shared/icons'
 import { isSvgUrl, sizeForHeight } from '../shared/imageSize'
 import { resolveHref } from '../shared/links'
 import { Logo } from '../shared/Logo'
 import { SmartLink } from '../shared/SmartLink'
 import styles from './SiteFooter.module.scss'
 
-type SocialKey = 'googleMaps' | 'instagram' | 'facebook'
+type SocialKey = 'googleMaps' | 'instagram' | 'facebook' | 'tiktok'
 
 const SOCIAL_LINKS: {
   key: SocialKey
@@ -25,6 +25,7 @@ const SOCIAL_LINKS: {
   { key: 'googleMaps', label: 'Google Maps', Icon: GoogleIcon },
   { key: 'instagram', label: 'Instagram', Icon: InstagramIcon },
   { key: 'facebook', label: 'Facebook', Icon: FacebookIcon },
+  { key: 'tiktok', label: 'TikTok', Icon: TikTokIcon },
 ]
 
 const PAYMENT_IMAGE_HEIGHT = 32
@@ -57,6 +58,7 @@ export async function SiteFooter() {
     return resolved?.external ? [{ key, label, Icon, href: resolved.href }] : []
   })
 
+  // The footer logo is optional: without one the site name is drawn as a wordmark.
   const logo = toImageData(footer.logo ?? settings.logo, 'original')
   const payment = toImageData(footer.paymentImage, 'original')
   const copyright = footer.copyright?.trim() || (siteName ? `© ${currentYear()} ${siteName}` : '')
@@ -80,6 +82,18 @@ export async function SiteFooter() {
                 className={styles.intro}
                 aria-labelledby={newsletter?.heading ? 'footer-newsletter-title' : undefined}
               >
+                {siteName || logo ? (
+                  <Link href="/" className={styles.brand} aria-label={`${siteName || 'Home'} home`}>
+                    <Logo
+                      image={logo}
+                      name={siteName}
+                      height={60}
+                      className={styles.logo}
+                      wordmarkClassName={styles.wordmark}
+                    />
+                  </Link>
+                ) : null}
+
                 {showNewsletter ? (
                   <>
                     {newsletter?.heading ? (
@@ -115,7 +129,7 @@ export async function SiteFooter() {
               <div className={styles.columns}>
                 {columns.map((column) => (
                   <nav key={column.id} aria-labelledby={`footer-column-${column.id}`}>
-                    <h2 id={`footer-column-${column.id}`} className={styles.heading}>
+                    <h2 id={`footer-column-${column.id}`} className={styles.columnTitle}>
                       {column.title}
                     </h2>
                     <ul className={styles.links}>
@@ -138,14 +152,6 @@ export async function SiteFooter() {
           <div className={styles.bottom}>
             <p className={styles.copyright}>{copyright}</p>
 
-            {logo ? (
-              <Link href="/" className={styles.logoLink} aria-label={`${siteName || 'Home'} home`}>
-                <Logo image={logo} name={siteName} height={60} className={styles.logo} />
-              </Link>
-            ) : (
-              <span />
-            )}
-
             {payment ? (
               <Image
                 src={payment.url}
@@ -154,9 +160,7 @@ export async function SiteFooter() {
                 unoptimized={isSvgUrl(payment.url)}
                 className={styles.payment}
               />
-            ) : (
-              <span />
-            )}
+            ) : null}
           </div>
         ) : null}
       </Container>

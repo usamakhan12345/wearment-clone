@@ -4,14 +4,15 @@
   display: grid;
   justify-items: center;
   gap: var(--space-3);
-  padding-block: var(--space-16);
+  padding: var(--space-16) var(--space-4);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--color-primary-soft);
   text-align: center;
 }
 
 .title {
-  font-family: var(--font-heading);
   font-size: var(--text-xl);
-  font-weight: 400;
 }
 
 .text {
@@ -20,24 +21,7 @@
 }
 
 .action {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 2.75rem;
+  @include button-solid;
+
   margin-top: var(--space-2);
-  padding-inline: var(--space-8);
-  border: 1px solid var(--color-text);
-  color: var(--color-text);
-  font-size: var(--text-sm);
-  text-decoration: none;
-  text-transform: uppercase;
-
-  &:hover {
-    background: var(--color-text);
-    color: var(--color-bg);
-  }
-
-  &:focus-visible {
-    @include focus-ring;
-  }
 }

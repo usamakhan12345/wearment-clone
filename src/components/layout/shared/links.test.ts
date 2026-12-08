@@ -16,6 +16,10 @@ describe('resolveHref', () => {
       href: 'https://instagram.com/amora',
       external: true,
     })
+    expect(resolveHref('https://www.tiktok.com/@zier.collections')).toEqual({
+      href: 'https://www.tiktok.com/@zier.collections',
+      external: true,
+    })
     expect(resolveHref('mailto:hello@example.com')?.external).toBe(true)
     expect(resolveHref('tel:+923001234567')?.external).toBe(true)
   })
@@ -30,6 +34,7 @@ describe('resolveHref', () => {
     expect(resolveHref('javascript:alert(1)')).toBeNull()
     expect(resolveHref('//evil.example/path')).toBeNull()
     expect(resolveHref('collections/linen')).toBeNull()
+    expect(resolveHref('@zier.collections')).toBeNull()
   })
 })
 

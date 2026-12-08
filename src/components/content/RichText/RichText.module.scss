@@ -1,20 +1,47 @@
 .richText {
   display: grid;
   gap: var(--space-4);
+  color: var(--color-text);
+  line-height: 1.8;
 
   h2,
   h3 {
-    margin-top: var(--space-4);
+    margin-top: var(--space-6);
+  }
+
+  a {
+    text-decoration: underline;
+    text-decoration-color: var(--color-accent);
+    text-decoration-thickness: 2px;
+    transition: text-decoration-color var(--dur-fast) ease;
+
+    &:hover {
+      text-decoration-color: var(--color-primary);
+    }
   }
 
   ul,
   ol {
     padding-left: var(--space-6);
+
+    li::marker {
+      color: var(--color-primary);
+    }
   }
 
   blockquote {
-    padding-left: var(--space-4);
-    border-left: 3px solid var(--color-border);
+    padding: var(--space-2) var(--space-4);
+    border-left: 3px solid var(--color-accent);
     color: var(--color-text-muted);
+    font-family: var(--font-heading);
+    font-style: italic;
+  }
+
+  hr {
+    width: 3rem;
+    height: 2px;
+    margin: var(--space-4) 0;
+    border: 0;
+    background: var(--color-accent);
   }
 }

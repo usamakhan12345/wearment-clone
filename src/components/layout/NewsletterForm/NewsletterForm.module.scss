@@ -2,11 +2,29 @@
 
 .form {
   position: relative;
-  max-width: 26rem;
+  max-width: 28rem;
 }
 
+// One pill: input and button share a border that lights up when the field is focused.
 .field {
   display: flex;
+  align-items: center;
+  padding: var(--space-1);
+  border: 1px solid var(--color-inverse-border);
+  border-radius: var(--radius-btn);
+  background: color-mix(in srgb, var(--color-inverse-text) 7%, transparent);
+  transition:
+    border-color var(--dur-fast) ease,
+    box-shadow var(--dur) ease;
+
+  &:focus-within {
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 25%, transparent);
+  }
+
+  &:has([aria-invalid='true']) {
+    border-color: var(--color-sale);
+  }
 }
 
 .label {
@@ -16,27 +34,18 @@
 .input {
   flex: 1;
   min-width: 0;
-  height: 3rem;
+  height: 2.75rem;
   padding-inline: var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: 0;
-  background: var(--color-bg);
-  color: var(--color-text);
+  border: 0;
+  border-radius: var(--radius-btn);
+  background: transparent;
+  color: var(--color-inverse-text);
   font-size: var(--text-sm);
+  outline: none;
 
   &::placeholder {
-    color: var(--color-text-muted);
-    opacity: 0.8;
-  }
-
-  &:focus-visible {
-    @include focus-ring;
-
-    outline-offset: -2px;
-  }
-
-  &[aria-invalid='true'] {
-    border-color: var(--color-sale);
+    color: var(--color-inverse-muted);
+    opacity: 0.85;
   }
 }
 
@@ -46,22 +55,22 @@
   display: grid;
   flex-shrink: 0;
   place-items: center;
-  width: 3.5rem;
-  height: 3rem;
-  border: 1px solid var(--color-border);
-  border-left: 0;
-  background: var(--color-surface);
-  color: var(--color-text);
-  transition: background-color 0.2s ease;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--radius-btn);
+  background: var(--color-accent);
+  color: var(--color-inverse);
+  transition:
+    background-color var(--dur-fast) ease,
+    transform var(--dur) var(--ease-spring);
 
   &:hover:not(:disabled) {
-    background: var(--color-border);
+    background: color-mix(in srgb, var(--color-accent) 84%, #fff);
+    transform: scale(1.06);
   }
 
   &:focus-visible {
     @include focus-ring;
-
-    outline-offset: -2px;
   }
 
   &:disabled {
@@ -73,6 +82,11 @@
 .submitIcon {
   width: 1.25rem;
   height: 1.25rem;
+  transition: translate var(--dur) var(--ease-out);
+
+  .submit:hover:not(:disabled) & {
+    translate: 3px 0;
+  }
 }
 
 .trap {
@@ -84,15 +98,29 @@
 }
 
 .message {
-  margin-top: var(--space-2);
   min-height: 1.5em; // reserve the line so the footer does not jump when a message appears
+  margin-top: var(--space-2);
   font-size: var(--text-sm);
 }
 
 .success {
-  color: var(--color-text);
+  color: var(--color-accent);
+  animation: rise-in 0.4s var(--ease-out);
 }
 
 .error {
-  color: var(--color-sale);
+  // The sale red is too dark on the dark band; lighten it for legibility.
+  color: color-mix(in srgb, var(--color-sale) 55%, #fff);
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.4rem);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }

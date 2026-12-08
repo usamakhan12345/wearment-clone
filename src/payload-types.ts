@@ -73,6 +73,7 @@ export interface Config {
     categories: Category;
     media: Media;
     subscribers: Subscriber;
+    themes: Theme;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -86,6 +87,7 @@ export interface Config {
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     subscribers: SubscribersSelect<false> | SubscribersSelect<true>;
+    themes: ThemesSelect<false> | ThemesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -505,6 +507,75 @@ export interface Subscriber {
   createdAt: string;
 }
 /**
+ * Colour themes for the storefront. Choose which one is live under Site settings > Active theme.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "themes".
+ */
+export interface Theme {
+  id: string;
+  /**
+   * e.g. Emerald Green.
+   */
+  name: string;
+  /**
+   * Used in the URL. Generated from "name" when left empty.
+   */
+  slug: string;
+  /**
+   * Shape of buttons, cards and images across the site.
+   */
+  cornerStyle: 'sharp' | 'soft' | 'round';
+  colors: {
+    /**
+     * Brand colour: buttons, links, highlights and badges.
+     */
+    primary: string;
+    /**
+     * Text and icons drawn on top of Primary.
+     */
+    primaryContrast: string;
+    /**
+     * Small decorative touches, e.g. rules, stars and hover glints.
+     */
+    accent: string;
+    /**
+     * Discount badges and error messages.
+     */
+    sale: string;
+    /**
+     * Main page background.
+     */
+    background: string;
+    /**
+     * Alternate sections, cards and image placeholders.
+     */
+    surface: string;
+    /**
+     * Headings and body copy.
+     */
+    text: string;
+    /**
+     * Secondary copy, captions and old prices.
+     */
+    textMuted: string;
+    /**
+     * Hairlines and dividers.
+     */
+    border: string;
+    /**
+     * Announcement bar, footer and promo bands.
+     */
+    inverse: string;
+    /**
+     * Text drawn on top of Dark band.
+     */
+    inverseText: string;
+  };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -551,6 +622,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'subscribers';
         value: string | Subscriber;
+      } | null)
+    | ({
+        relationTo: 'themes';
+        value: string | Theme;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -868,6 +943,32 @@ export interface SubscribersSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "themes_select".
+ */
+export interface ThemesSelect<T extends boolean = true> {
+  name?: T;
+  slug?: T;
+  cornerStyle?: T;
+  colors?:
+    | T
+    | {
+        primary?: T;
+        primaryContrast?: T;
+        accent?: T;
+        sale?: T;
+        background?: T;
+        surface?: T;
+        text?: T;
+        textMuted?: T;
+        border?: T;
+        inverse?: T;
+        inverseText?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv_select".
  */
 export interface PayloadKvSelect<T extends boolean = true> {
@@ -914,10 +1015,17 @@ export interface SiteSetting {
   id: string;
   siteName: string;
   tagline?: string | null;
+  /**
+   * Optional. Leave empty to show the site name as a themed wordmark (recommended).
+   */
   logo?: (string | null) | Media;
+  /**
+   * The colour theme applied to the whole storefront. Add or edit themes under Themes. Empty means the built-in black theme.
+   */
+  activeTheme?: (string | null) | Theme;
   whatsapp?: {
     /**
-     * International format without + or spaces, e.g. 923001234567.
+     * International format without + or spaces, e.g. 923001234567. For a local number such as 0300 1234567, drop the leading 0 and start with 92.
      */
     number?: string | null;
     message?: string | null;
@@ -925,6 +1033,10 @@ export interface SiteSetting {
   social?: {
     instagram?: string | null;
     facebook?: string | null;
+    /**
+     * Full profile link, e.g. https://www.tiktok.com/@yourbrand
+     */
+    tiktok?: string | null;
     googleMaps?: string | null;
   };
   updatedAt?: string | null;
@@ -1088,6 +1200,7 @@ export interface SiteSettingsSelect<T extends boolean = true> {
   siteName?: T;
   tagline?: T;
   logo?: T;
+  activeTheme?: T;
   whatsapp?:
     | T
     | {
@@ -1099,6 +1212,7 @@ export interface SiteSettingsSelect<T extends boolean = true> {
     | {
         instagram?: T;
         facebook?: T;
+        tiktok?: T;
         googleMaps?: T;
       };
   updatedAt?: T;

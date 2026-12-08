@@ -4,6 +4,20 @@
   position: relative;
   width: 100%;
   background: var(--color-surface);
+
+  // Soft fade at the bottom keeps the controls readable on any banner.
+  &::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 28%;
+    background: linear-gradient(
+      to top,
+      color-mix(in srgb, var(--color-inverse) 45%, transparent),
+      transparent
+    );
+    pointer-events: none;
+  }
 }
 
 // A scroll-snapping row: native swipe and keyboard scrolling work without extra code.
@@ -23,6 +37,7 @@
   position: relative;
   flex: 0 0 100%;
   min-width: 0;
+  overflow: hidden;
   scroll-snap-align: start;
 }
 
@@ -38,8 +53,17 @@
   }
 }
 
+// The visible slide drifts slowly towards the viewer (a subtle "Ken Burns" push).
 .image {
   object-fit: cover;
+  transform: scale(1);
+  transition: transform 9s linear;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .active .image {
+    transform: scale(1.07);
+  }
 }
 
 .arrow {
@@ -47,13 +71,20 @@
 
   position: absolute;
   top: 50%;
+  z-index: 2;
   translate: 0 -50%;
-  width: 2rem;
-  height: 2rem;
+  width: 2.25rem;
+  height: 2.25rem;
+  opacity: 0.9;
 
   @include up('md') {
-    width: 2.5rem;
-    height: 2.5rem;
+    width: 3rem;
+    height: 3rem;
+  }
+
+  // Slightly larger and more prominent when the pointer is over the slider.
+  .hero:hover & {
+    opacity: 1;
   }
 }
 
@@ -61,7 +92,7 @@
   left: var(--space-2);
 
   @include up('md') {
-    left: var(--space-4);
+    left: var(--space-6);
   }
 }
 
@@ -69,7 +100,7 @@
   right: var(--space-2);
 
   @include up('md') {
-    right: var(--space-4);
+    right: var(--space-6);
   }
 }
 
@@ -78,41 +109,112 @@
   height: 1.25rem;
 }
 
-.dots {
+.controls {
   position: absolute;
-  bottom: var(--space-2);
-  left: 50%;
+  right: var(--space-4);
+  bottom: var(--space-3);
+  left: var(--space-4);
+  z-index: 2;
   display: flex;
-  translate: -50% 0;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  color: #fff;
 
   @include up('md') {
-    bottom: var(--space-4);
+    bottom: var(--space-6);
+    justify-content: space-between;
+    padding-inline: var(--space-4);
   }
 }
 
-// The button is a 24px tap target; the visible dot is drawn by the pseudo-element.
+.counter {
+  display: none;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-family: var(--font-heading);
+  letter-spacing: 0.1em;
+  text-shadow: 0 1px 8px rgb(0 0 0 / 40%);
+
+  strong {
+    font-size: var(--text-lg);
+    font-weight: 500;
+  }
+
+  span {
+    font-size: var(--text-xs);
+    opacity: 0.8;
+  }
+
+  @include up('md') {
+    display: flex;
+  }
+}
+
+.dots {
+  display: flex;
+  gap: var(--space-2);
+}
+
+// Each dot is a 44px-tall tap target; the visible bar is the track, the fill shows autoplay time.
 .dot {
   @include button-reset;
 
+  position: relative;
   display: grid;
-  place-items: center;
-  width: 1.5rem;
-  height: 1.5rem;
+  align-items: center;
+  width: 2rem;
+  height: 1.75rem;
 
-  &::after {
+  &::before {
     content: '';
-    width: 0.75rem;
-    height: 0.75rem;
-    border-radius: 50%;
-    background: rgb(255 255 255 / 75%);
-    transition: background-color 0.2s ease;
+    grid-area: 1 / 1;
+    height: 3px;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 45%);
+    transition: background-color var(--dur-fast) ease;
   }
 
-  &[aria-current='true']::after {
-    background: var(--color-text);
+  &:hover::before {
+    background: rgb(255 255 255 / 75%);
+  }
+
+  &[aria-current='true'] {
+    width: 3.25rem;
   }
 
   &:focus-visible {
     @include focus-ring;
+  }
+
+  transition: width var(--dur) var(--ease-out);
+}
+
+.dotFill {
+  grid-area: 1 / 1;
+  height: 3px;
+  border-radius: 999px;
+  background: #fff;
+  scale: 0 1;
+  transform-origin: left;
+
+  // The active dot is fully lit when autoplay is off or paused...
+  .dot[aria-current='true'] & {
+    scale: 1 1;
+  }
+
+  // ...and fills over the slide duration while the timer is running.
+  .dot[data-running='true'] & {
+    animation: fill var(--autoplay) linear both;
+  }
+}
+
+@keyframes fill {
+  from {
+    scale: 0 1;
+  }
+
+  to {
+    scale: 1 1;
   }
 }

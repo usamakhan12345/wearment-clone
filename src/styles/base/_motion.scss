@@ -1,0 +1,66 @@
+// Shared motion utilities. Everything here is progressive enhancement: without support for
+// scroll-driven animations (or with reduced motion) content simply renders in place.
+
+@keyframes reveal-up {
+  from {
+    opacity: 0;
+    transform: translateY(2.25rem);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    // Add `reveal` to any block: it fades and slides up as it scrolls into view.
+    // `reveal-stagger` children do the same, each a little later than the one before.
+    .reveal {
+      animation: reveal-up linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 40%;
+    }
+
+    .reveal-stagger > * {
+      animation: reveal-up linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 45%;
+    }
+
+    .reveal-stagger > :nth-child(2) {
+      animation-range: entry 8% entry 53%;
+    }
+
+    .reveal-stagger > :nth-child(3) {
+      animation-range: entry 16% entry 61%;
+    }
+
+    .reveal-stagger > :nth-child(n + 4) {
+      animation-range: entry 24% entry 69%;
+    }
+  }
+}

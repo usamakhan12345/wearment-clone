@@ -1,11 +1,13 @@
 'use client'
 
 import Image from 'next/image'
+import type { CSSProperties } from 'react'
 
 import { ChevronLeftIcon, ChevronRightIcon } from '@/components/layout/shared/icons'
 import { SmartLink } from '@/components/layout/shared/SmartLink'
 import { useAutoplay, usePauseOnInteraction } from '@/components/layout/shared/useAutoplay'
 import { useSnapCarousel } from '@/components/layout/shared/useSnapCarousel'
+import { cx } from '@/lib/cx'
 import type { ImageData } from '@/services/products'
 
 import styles from './HeroSlider.module.scss'
@@ -25,6 +27,8 @@ type HeroSliderCarouselProps = {
 
 const FALLBACK_RATIO = '16 / 9'
 
+const pad = (value: number) => String(value).padStart(2, '0')
+
 export function HeroSliderCarousel({ slides, autoplaySeconds }: HeroSliderCarouselProps) {
   const count = slides.length
   const hasMany = count > 1
@@ -33,7 +37,14 @@ export function HeroSliderCarousel({ slides, autoplaySeconds }: HeroSliderCarous
   const { trackRef, index, onScroll, goTo, next, prev } = useSnapCarousel(count)
   const { paused, handlers } = usePauseOnInteraction()
 
-  useAutoplay({ enabled: autoplays, intervalMs: autoplaySeconds * 1000, paused, onTick: next })
+  useAutoplay({
+    enabled: autoplays,
+    intervalMs: autoplaySeconds * 1000,
+    paused,
+    onTick: next,
+    // Each manual or automatic change restarts the countdown so the progress bar stays truthful.
+    resetKey: index,
+  })
 
   // Every slide uses the first image's proportions; later images are cover-cropped to match.
   const first = slides[0].image
@@ -45,6 +56,7 @@ export function HeroSliderCarousel({ slides, autoplaySeconds }: HeroSliderCarous
       className={styles.hero}
       aria-roledescription="carousel"
       aria-label="Featured collections"
+      style={{ '--autoplay': `${autoplaySeconds}s` } as CSSProperties}
       {...handlers}
     >
       <div
@@ -59,7 +71,7 @@ export function HeroSliderCarousel({ slides, autoplaySeconds }: HeroSliderCarous
           return (
             <div
               key={slide.id}
-              className={styles.slide}
+              className={cx(styles.slide, active && styles.active)}
               style={{ aspectRatio }}
               role="group"
               aria-roledescription="slide"
@@ -101,17 +113,27 @@ export function HeroSliderCarousel({ slides, autoplaySeconds }: HeroSliderCarous
             <ChevronRightIcon className={styles.arrowIcon} />
           </button>
 
-          <div className={styles.dots}>
-            {slides.map((slide, slideIndex) => (
-              <button
-                key={slide.id}
-                type="button"
-                className={styles.dot}
-                onClick={() => goTo(slideIndex)}
-                aria-label={`Go to slide ${slideIndex + 1}`}
-                aria-current={slideIndex === index ? 'true' : undefined}
-              />
-            ))}
+          <div className={styles.controls}>
+            <p className={styles.counter} aria-hidden="true">
+              <strong>{pad(index + 1)}</strong>
+              <span>/ {pad(count)}</span>
+            </p>
+
+            <div className={styles.dots}>
+              {slides.map((slide, slideIndex) => (
+                <button
+                  key={slide.id}
+                  type="button"
+                  className={styles.dot}
+                  onClick={() => goTo(slideIndex)}
+                  aria-label={`Go to slide ${slideIndex + 1}`}
+                  aria-current={slideIndex === index ? 'true' : undefined}
+                  data-running={autoplays && !paused && slideIndex === index}
+                >
+                  <span className={styles.dotFill} />
+                </button>
+              ))}
+            </div>
           </div>
         </>
       ) : null}

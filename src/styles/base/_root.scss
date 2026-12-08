@@ -1,26 +1,48 @@
 @use 'abstracts' as *;
 
 // Design tokens as CSS custom properties. Components read these via var(--token) and never
-// hard-code colours, spacing or fonts. The storefront mirrors a light-only original, so there is
-// no dark theme.
+// hard-code colours, spacing or fonts.
+// Colours and corner radii are THEME tokens: the values below are the built-in fallback (the black
+// theme), and `(frontend)/layout.tsx` overrides them inline on <html> with the theme chosen in the
+// CMS (see src/lib/theme.ts). Everything under "Derived" is computed from the theme tokens, so a new
+// theme only has to supply the base colours.
 :root {
-  // Colour
+  // --- Theme tokens (overridden per theme) -------------------------------------------------
+  --color-primary: #111;
+  --color-primary-contrast: #fff;
+  --color-accent: #c8a24b;
   --color-bg: #fff;
-  --color-surface: #f6f6f6;
-  --color-text: #121212;
-  --color-text-muted: #5f5f5f;
-  --color-border: #e5e5e5;
-  --color-accent: #121212;
-  --color-accent-contrast: #fff;
-  --color-focus: #3b5bdb;
-  --color-sale: #d63a3a;
-  --color-announcement-bg: #242833; // from the original storefront's announcement bar
-  --color-overlay: rgb(0 0 0 / 50%);
-  --color-whatsapp: #25d366;
+  --color-surface: #f5f4f1;
+  --color-text: #111;
+  --color-text-muted: #5d5d5d;
+  --color-border: #e4e2dd;
+  --color-inverse: #0b0b0b;
+  --color-inverse-text: #f4f2ec;
+  --color-sale: #c62828;
+  --radius-sm: 0;
+  --radius: 0;
+  --radius-lg: 0;
+  --radius-btn: 0;
 
-  // Typography
+  // --- Derived -----------------------------------------------------------------------------
+  --color-primary-hover: color-mix(in srgb, var(--color-primary) 84%, #000);
+  --color-primary-soft: color-mix(in srgb, var(--color-primary) 7%, var(--color-bg));
+  --color-primary-faint: color-mix(in srgb, var(--color-primary) 14%, transparent);
+  --color-border-strong: color-mix(in srgb, var(--color-text) 28%, var(--color-border));
+  --color-inverse-muted: color-mix(in srgb, var(--color-inverse-text) 68%, var(--color-inverse));
+  --color-inverse-border: color-mix(in srgb, var(--color-inverse-text) 18%, var(--color-inverse));
+  --color-glass: color-mix(in srgb, var(--color-bg) 84%, transparent);
+  --color-overlay: color-mix(in srgb, var(--color-inverse) 64%, transparent);
+  --color-focus: #2563eb;
+  --color-success: #2e7d32;
+  --color-whatsapp: #25d366;
+  --shadow-sm: 0 1px 2px color-mix(in srgb, var(--color-text) 8%, transparent);
+  --shadow-md: 0 8px 24px -8px color-mix(in srgb, var(--color-text) 22%, transparent);
+  --shadow-lg: 0 24px 48px -16px color-mix(in srgb, var(--color-text) 30%, transparent);
+
+  // --- Typography --------------------------------------------------------------------------
   // `--font-sans-loaded` / `--font-heading-loaded` are set by next/font on <html> (src/styles/fonts.ts).
-  --font-heading: var(--font-heading-loaded, system-ui), sans-serif;
+  --font-heading: var(--font-heading-loaded, Georgia), 'Times New Roman', serif;
   --font-sans:
     var(--font-sans-loaded, system-ui), system-ui, -apple-system, 'Segoe UI', roboto,
     'Helvetica Neue', arial, sans-serif;
@@ -31,12 +53,13 @@
   --text-lg: 1.25rem;
   --text-xl: 1.75rem;
   --text-2xl: clamp(2rem, 1.5rem + 2vw, 3rem);
-  --text-display: clamp(1.75rem, 1.2rem + 1.8vw, 2.5rem); // section headings, 40px on desktop
-  --weight-display: 300;
-  --leading-tight: 1.2;
-  --leading-body: 1.6;
+  --text-display: clamp(1.9rem, 1.3rem + 2.2vw, 3rem); // section headings
+  --weight-display: 500;
+  --leading-tight: 1.18;
+  --leading-body: 1.65;
+  --tracking-wide: 0.14em;
 
-  // Spacing scale
+  // --- Spacing scale -----------------------------------------------------------------------
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
@@ -47,20 +70,35 @@
   --space-16: 4rem;
   --space-20: 5rem;
   --space-24: 6rem;
-  --section-gap: clamp(2.5rem, 1rem + 4vw, 4.5rem); // vertical padding of each homepage section
+  --section-gap: clamp(3rem, 1.5rem + 5vw, 6rem); // vertical padding of each homepage section
 
-  // Layout & shape
-  --container-max: 78rem; // 1200px of content once the gutters are subtracted
+  // --- Layout ------------------------------------------------------------------------------
+  --container-max: 80rem;
   --container-gutter: var(--space-4);
-  --radius: 0.5rem;
+  --header-offset: 5rem; // scroll-padding for anchors under the sticky header
 
-  // Stacking
-  --z-whatsapp: 40;
+  // --- Motion ------------------------------------------------------------------------------
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-fast: 0.18s;
+  --dur: 0.35s;
+  --dur-slow: 0.7s;
+
+  // --- Stacking ----------------------------------------------------------------------------
+  --z-top-button: 40;
+  --z-whatsapp: 41;
+  --z-header: 60;
   --z-drawer: 100;
+  --z-search: 120;
 
   color-scheme: light;
 
   @include up('md') {
     --container-gutter: var(--space-6);
+    --header-offset: 6rem;
+  }
+
+  @include up('xl') {
+    --container-gutter: var(--space-8);
   }
 }

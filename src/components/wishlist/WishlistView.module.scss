@@ -1,0 +1,56 @@
+@use 'abstracts' as *;
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+
+.count {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.clear {
+  @include button-reset;
+  @include link-underline;
+
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: 500;
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+}
+
+.skeleton {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6) var(--space-3);
+
+  @include up('md') {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.skeletonCard {
+  aspect-ratio: 3 / 4;
+  border-radius: var(--radius);
+  background: linear-gradient(
+    100deg,
+    var(--color-surface) 30%,
+    color-mix(in srgb, var(--color-surface) 55%, var(--color-bg)) 50%,
+    var(--color-surface) 70%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.2s linear infinite;
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}

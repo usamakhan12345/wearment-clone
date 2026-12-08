@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 
 import { RichText } from '@/components/content/RichText/RichText'
 import { Container } from '@/components/ui/Container/Container'
+import { PageHeader } from '@/components/ui/PageHeader/PageHeader'
 import { hasLexicalContent, lexicalToPlainText, truncateText } from '@/lib/catalog/rich-text'
 import { getPageBySlug } from '@/services/pages'
 
@@ -34,13 +35,18 @@ export default async function CmsPage({ params }: PageProps) {
   if (!page) notFound()
 
   return (
-    <Container as="main" className={styles.main}>
-      <h1 className={styles.title}>{page.title}</h1>
-      {hasLexicalContent(page.content) ? (
-        <RichText data={page.content} />
-      ) : (
-        <p className={styles.empty}>This page has no content yet.</p>
-      )}
-    </Container>
+    <main>
+      <PageHeader
+        title={page.title}
+        breadcrumb={[{ label: 'Home', href: '/' }, { label: page.title }]}
+      />
+      <Container className={styles.main}>
+        {hasLexicalContent(page.content) ? (
+          <RichText data={page.content} />
+        ) : (
+          <p className={styles.empty}>This page has no content yet.</p>
+        )}
+      </Container>
+    </main>
   )
 }

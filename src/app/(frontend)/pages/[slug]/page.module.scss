@@ -2,19 +2,13 @@
 
 .main {
   // Narrow reading column: Container reads this token for its max-width.
-  --container-max: 48rem;
+  --container-max: 52rem;
 
-  padding-block: var(--space-8);
+  padding-block: var(--space-12) var(--space-20);
 
   @include up('md') {
-    padding-block: var(--space-16);
+    padding-block: var(--space-16) var(--space-24);
   }
-}
-
-.title {
-  margin-bottom: var(--space-6);
-  font-family: var(--font-heading);
-  font-weight: 400;
 }
 
 .empty {

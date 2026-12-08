@@ -20,8 +20,10 @@ import styles from './ProductInfo.module.scss'
 type ProductInfoProps = {
   product: Product
   settings: ProductPageSetting
-  /** WhatsApp number from the site settings, used for the size-help link. */
+  /** WhatsApp number from the site settings, used for the size-help link and ordering. */
   whatsappNumber: string | null
+  /** Absolute URL of this product page, included in WhatsApp order messages. */
+  productUrl: string
 }
 
 type InfoPanelSetting = NonNullable<ProductPageSetting['infoPanels']>[number]
@@ -123,7 +125,7 @@ function buildSizeHelp(
 }
 
 /** Right-hand column of the product page: notice, title, purchase box, deals, info, badges. */
-export function ProductInfo({ product, settings, whatsappNumber }: ProductInfoProps) {
+export function ProductInfo({ product, settings, whatsappNumber, productUrl }: ProductInfoProps) {
   const options = toOptionData(product.options)
   const variants = toVariantData(product.variants, options.length)
 
@@ -140,6 +142,9 @@ export function ProductInfo({ product, settings, whatsappNumber }: ProductInfoPr
 
   const panels = buildInfoPanels(product, settings)
 
+  // The small card rendition is enough for the cart thumbnail.
+  const cartImage = toImageData(product.images?.[0], 'card')
+
   return (
     <div className={styles.info}>
       {settings.shippingNotice ? <p className={styles.notice}>{settings.shippingNotice}</p> : null}
@@ -151,6 +156,14 @@ export function ProductInfo({ product, settings, whatsappNumber }: ProductInfoPr
           options={options}
           variants={variants}
           sizeHelp={buildSizeHelp(settings, product, whatsappNumber)}
+          order={{
+            productId: product.id,
+            handle: product.handle,
+            productTitle: product.title,
+            productUrl,
+            image: cartImage ? { url: cartImage.url, alt: cartImage.alt } : null,
+            whatsappNumber,
+          }}
         />
 
         <DealsBox heading={settings.deals?.heading} deals={deals} />

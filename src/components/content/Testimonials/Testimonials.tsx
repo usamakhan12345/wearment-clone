@@ -36,12 +36,17 @@ export function Testimonials({ heading, badge, items }: TestimonialsProps) {
         {badge ? <p className={styles.badge}>{badge}</p> : null}
         {heading ? <h2 className={styles.heading}>{heading}</h2> : null}
 
-        <ul className={styles.list}>
+        <ul className={`${styles.list} reveal-stagger`}>
           {items.map((item, index) => (
             <li key={`${item.name}-${index}`} className={styles.card}>
               <Stars rating={item.rating ?? 5} />
-              <p className={styles.name}>{item.name}</p>
               <p className={styles.quote}>{item.quote}</p>
+              <div className={styles.author}>
+                <span className={styles.avatar} aria-hidden="true">
+                  {item.name.trim().charAt(0).toUpperCase()}
+                </span>
+                <p className={styles.name}>{item.name}</p>
+              </div>
             </li>
           ))}
         </ul>
