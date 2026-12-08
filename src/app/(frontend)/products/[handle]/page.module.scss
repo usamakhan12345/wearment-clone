@@ -2,18 +2,24 @@
 
 .page {
   // The product page is wider than the default container; every Container below reads this.
-  --container-max: 75rem;
+  --container-max: 80rem;
 }
 
 .top {
   display: grid;
   gap: var(--space-6);
-  padding-block: var(--space-4) var(--space-8);
+  padding-block: var(--space-4) var(--space-12);
 
   @include up('md') {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
     align-items: start;
-    gap: var(--space-8);
-    padding-block: var(--space-4) var(--space-12);
+    gap: var(--space-12);
+    padding-block: var(--space-8) var(--space-16);
+
+    // The gallery stays in view while the (longer) details column scrolls past it.
+    > :first-child {
+      position: sticky;
+      top: 6rem;
+    }
   }
 }

@@ -1,0 +1,5 @@
+@use 'abstracts' as *;
+
+.body {
+  padding-block: var(--space-8) var(--space-20);
+}

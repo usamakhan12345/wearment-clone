@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 
 import { ProductCard } from '@/components/product/ProductCard/ProductCard'
 import type { ProductCardData } from '@/services/products'
@@ -30,6 +30,7 @@ export function ProductShowcaseGrid({
 
   const visible = products.slice(0, visibleCount)
   const hasMore = visible.length < products.length
+  const progress = products.length > 0 ? visible.length / products.length : 1
 
   useEffect(() => {
     const index = focusIndexRef.current
@@ -49,24 +50,43 @@ export function ProductShowcaseGrid({
   return (
     <>
       <ul ref={listRef} className={styles.grid}>
-        {visible.map((product) => (
-          <li key={product.id}>
+        {visible.map((product, index) => (
+          // New cards animate in one after another (`--i` is the position within the batch).
+          <li
+            key={product.id}
+            className={styles.cell}
+            style={
+              {
+                '--i': index >= initialCount ? (index - initialCount) % REVEAL_STEP : index,
+              } as CSSProperties
+            }
+          >
             <ProductCard product={product} variant="home" />
           </li>
         ))}
       </ul>
 
-      <p className={styles.status} role="status">
-        Showing {visible.length} of {products.length} products
-      </p>
+      <div className={styles.footer}>
+        <p className={styles.status} role="status">
+          Showing {visible.length} of {products.length} products
+        </p>
 
-      {hasMore ? (
-        <div className={styles.actions}>
+        {products.length > Math.max(1, initialCount) ? (
+          <div
+            className={styles.progress}
+            style={{ '--progress': progress } as CSSProperties}
+            aria-hidden="true"
+          >
+            <span className={styles.progressBar} />
+          </div>
+        ) : null}
+
+        {hasMore ? (
           <button type="button" className={styles.more} onClick={showMore}>
             {buttonLabel}
           </button>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
     </>
   )
 }

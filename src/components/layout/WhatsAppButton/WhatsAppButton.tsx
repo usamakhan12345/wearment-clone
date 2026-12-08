@@ -20,6 +20,9 @@ export async function WhatsAppButton() {
       aria-label="Chat with us on WhatsApp"
     >
       <WhatsAppIcon className={styles.icon} />
+      <span className={styles.label} aria-hidden="true">
+        Chat with us
+      </span>
     </a>
   )
 }

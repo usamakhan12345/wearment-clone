@@ -7,35 +7,38 @@
 .heading {
   @include section-heading;
 
-  margin-bottom: var(--space-6);
+  margin-bottom: var(--space-8);
   padding-inline: var(--container-gutter);
 
   @include up('md') {
-    margin-bottom: var(--space-8);
+    margin-bottom: var(--space-12);
   }
 }
 
-// Nearly edge to edge with a hairline gap, as on the original. 3 columns on phones, 7 on desktop.
+// Tight grid of rounded tiles: 3 columns on phones, 7 on desktop.
 .grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 2px;
+  gap: var(--space-1);
   width: 100%;
-  max-width: 90rem;
+  max-width: 96rem;
   margin: 0 auto;
   padding: 0 var(--space-2);
   list-style: none;
 
   @include up('lg') {
     grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: var(--space-2);
     padding-inline: var(--space-4);
   }
 }
 
-// Posts on the original are portrait (4:5); `cover` crops anything else to match.
+// Posts are portrait (4:5); `cover` crops anything else to match.
 .cell {
   position: relative;
   aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
   background: var(--color-surface);
 }
 
@@ -53,9 +56,38 @@
 
 .image {
   object-fit: cover;
-  transition: opacity 0.2s ease;
+  transition: transform 0.9s var(--ease-out);
 
   .link:hover & {
-    opacity: 0.85;
+    transform: scale(1.1);
+  }
+}
+
+// Tinted veil with the Instagram glyph, revealed on hover or keyboard focus.
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--color-primary) 55%, transparent);
+  color: var(--color-primary-contrast);
+  opacity: 0;
+  transition: opacity var(--dur) ease;
+
+  .link:hover &,
+  .link:focus-visible & {
+    opacity: 1;
+  }
+}
+
+.overlayIcon {
+  width: 2rem;
+  height: 2rem;
+  scale: 0.7;
+  transition: scale var(--dur) var(--ease-spring);
+
+  .link:hover &,
+  .link:focus-visible & {
+    scale: 1;
   }
 }

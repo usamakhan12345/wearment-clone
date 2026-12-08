@@ -9,13 +9,15 @@ type AutoplayOptions = {
   /** Temporarily stops the timer, e.g. while the visitor hovers or focuses the carousel. */
   paused: boolean
   onTick: () => void
+  /** Changing this value restarts the countdown, e.g. the current slide index. */
+  resetKey?: unknown
 }
 
 /**
  * Calls `onTick` every `intervalMs` while enabled and not paused. Autoplay is skipped entirely for
  * visitors who prefer reduced motion; they can still step through manually.
  */
-export function useAutoplay({ enabled, intervalMs, paused, onTick }: AutoplayOptions) {
+export function useAutoplay({ enabled, intervalMs, paused, onTick, resetKey }: AutoplayOptions) {
   const reducedMotion = usePrefersReducedMotion()
   const onTickRef = useRef(onTick)
 
@@ -31,7 +33,7 @@ export function useAutoplay({ enabled, intervalMs, paused, onTick }: AutoplayOpt
     const id = window.setInterval(() => onTickRef.current(), intervalMs)
 
     return () => window.clearInterval(id)
-  }, [active, intervalMs])
+  }, [active, intervalMs, resetKey])
 }
 
 /**

@@ -25,33 +25,35 @@ export function PromoCountdown({ block }: { block: PromoCountdownBlock }) {
 
   return (
     <section className={styles.section} aria-label={block.heading}>
-      <Container className={styles.inner}>
-        <div className={styles.countdown}>
-          <h2 className={styles.heading}>{block.heading}</h2>
-          <CountdownTimer
-            endsAt={block.endsAt}
-            restartDaily={block.restartDaily ?? true}
-            initialNow={requestTime()}
-          />
-        </div>
-
-        {hasCopy || slides.length > 0 ? (
-          <div className={styles.panel}>
-            {hasCopy ? (
-              <div className={styles.copy}>
-                {block.eyebrow ? <p className={styles.eyebrow}>{block.eyebrow}</p> : null}
-                {block.text ? <p className={styles.text}>{block.text}</p> : null}
-                {showButton ? (
-                  <SmartLink href={block.buttonLink} className={styles.button}>
-                    {block.buttonLabel}
-                  </SmartLink>
-                ) : null}
-              </div>
-            ) : null}
-
-            {slides.length > 0 ? <PromoSlides slides={slides} /> : null}
+      <Container>
+        <div className={`${styles.inner} reveal`}>
+          <div className={styles.countdown}>
+            <h2 className={styles.heading}>{block.heading}</h2>
+            <CountdownTimer
+              endsAt={block.endsAt}
+              restartDaily={block.restartDaily ?? true}
+              initialNow={requestTime()}
+            />
           </div>
-        ) : null}
+
+          {hasCopy || slides.length > 0 ? (
+            <div className={styles.panel}>
+              {hasCopy ? (
+                <div className={styles.copy}>
+                  {block.eyebrow ? <p className={styles.eyebrow}>{block.eyebrow}</p> : null}
+                  {block.text ? <p className={styles.text}>{block.text}</p> : null}
+                  {showButton ? (
+                    <SmartLink href={block.buttonLink} className={styles.button}>
+                      {block.buttonLabel}
+                    </SmartLink>
+                  ) : null}
+                </div>
+              ) : null}
+
+              {slides.length > 0 ? <PromoSlides slides={slides} /> : null}
+            </div>
+          ) : null}
+        </div>
       </Container>
     </section>
   )

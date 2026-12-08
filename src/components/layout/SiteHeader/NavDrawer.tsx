@@ -1,9 +1,10 @@
 'use client'
 
-import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
 
-import { CloseIcon, MenuIcon } from '../shared/icons'
+import { ArrowRightIcon, CloseIcon, MenuIcon } from '../shared/icons'
 import { SmartLink } from '../shared/SmartLink'
+import { Wordmark } from '../shared/Wordmark'
 import styles from './NavDrawer.module.scss'
 
 export type NavItem = {
@@ -16,17 +17,28 @@ export type NavItem = {
 type NavDrawerProps = {
   primary: NavItem[]
   secondary: NavItem[]
+  siteName: string
 }
 
-function NavList({ items, className }: { items: NavItem[]; className?: string }) {
+function NavList({
+  items,
+  className,
+  linkClassName,
+}: {
+  items: NavItem[]
+  className: string
+  linkClassName: string
+}) {
   if (items.length === 0) return null
 
   return (
     <ul className={className}>
-      {items.map((item) => (
-        <li key={item.id}>
-          <SmartLink href={item.href} className={styles.link}>
-            {item.label}
+      {items.map((item, index) => (
+        // `--i` staggers the entrance of each link while the drawer slides in.
+        <li key={item.id} style={{ '--i': index } as CSSProperties}>
+          <SmartLink href={item.href} className={linkClassName}>
+            <span>{item.label}</span>
+            <ArrowRightIcon className={styles.linkArrow} />
           </SmartLink>
         </li>
       ))}
@@ -38,7 +50,7 @@ function NavList({ items, className }: { items: NavItem[]; className?: string })
  * Hamburger button plus a slide-in left drawer. The drawer is a native modal `<dialog>`, which
  * provides focus trapping, Escape to close, a backdrop, and returns focus to the button on close.
  */
-export function NavDrawer({ primary, secondary }: NavDrawerProps) {
+export function NavDrawer({ primary, secondary, siteName }: NavDrawerProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [open, setOpen] = useState(false)
 
@@ -95,6 +107,7 @@ export function NavDrawer({ primary, secondary }: NavDrawerProps) {
       >
         <div className={styles.panel}>
           <div className={styles.panelHeader}>
+            <Wordmark name={siteName} className={styles.brand} />
             <button
               type="button"
               className={styles.close}
@@ -105,9 +118,13 @@ export function NavDrawer({ primary, secondary }: NavDrawerProps) {
             </button>
           </div>
 
-          <nav aria-label="Menu" onClick={handleNavClick}>
-            <NavList items={primary} className={styles.list} />
-            <NavList items={secondary} className={styles.secondaryList} />
+          <nav aria-label="Menu" className={styles.nav} onClick={handleNavClick}>
+            <NavList items={primary} className={styles.list} linkClassName={styles.link} />
+            <NavList
+              items={secondary}
+              className={styles.secondaryList}
+              linkClassName={styles.secondaryLink}
+            />
           </nav>
         </div>
       </dialog>

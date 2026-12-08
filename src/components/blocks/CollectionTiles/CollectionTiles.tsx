@@ -1,5 +1,6 @@
 import Image from 'next/image'
 
+import { ArrowUpRightIcon } from '@/components/layout/shared/icons'
 import { SmartLink } from '@/components/layout/shared/SmartLink'
 import type { CollectionTilesBlock } from '@/payload-types'
 import { toImageData, type ImageData } from '@/services/products'
@@ -22,7 +23,7 @@ function TileLink({ tile, order }: { tile: Tile; order: number }) {
   return (
     // `order` restores the authored sequence when the two columns collapse into one on phones. On
     // wider screens it is harmless: each column's indexes are already ascending.
-    <SmartLink href={tile.href} className={styles.tile} style={{ order }}>
+    <SmartLink href={tile.href} className={`${styles.tile} reveal`} style={{ order }}>
       {hasSize ? (
         <Image
           src={image.url}
@@ -37,6 +38,11 @@ function TileLink({ tile, order }: { tile: Tile; order: number }) {
           <Image src={image.url} alt={image.alt} fill sizes={TILE_SIZES} className={styles.cover} />
         </span>
       )}
+
+      <span className={styles.chip} aria-hidden="true">
+        Shop now
+        <ArrowUpRightIcon className={styles.chipIcon} />
+      </span>
     </SmartLink>
   )
 }

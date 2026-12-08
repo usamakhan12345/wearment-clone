@@ -36,6 +36,8 @@ export type ProductCardData = {
   compareAtPrice: number | null
   available: boolean
   image: ImageData | null
+  /** Second photo, shown when a card is hovered. */
+  hoverImage: ImageData | null
 }
 
 /** Picks a rendition from an uploaded media doc. Returns `null` for unpopulated relationships. */
@@ -65,6 +67,7 @@ export function toProductCardData(product: Product): ProductCardData {
     compareAtPrice: product.compareAtPrice ?? null,
     available: product.available ?? true,
     image: toImageData(product.images?.[0], 'card'),
+    hoverImage: toImageData(product.images?.[1], 'card'),
   }
 }
 

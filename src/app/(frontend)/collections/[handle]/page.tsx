@@ -6,6 +6,7 @@ import { EmptyState } from '@/components/catalog/EmptyState/EmptyState'
 import { Pagination } from '@/components/catalog/Pagination/Pagination'
 import { ProductGrid } from '@/components/catalog/ProductGrid/ProductGrid'
 import { Container } from '@/components/ui/Container/Container'
+import { PageHeader } from '@/components/ui/PageHeader/PageHeader'
 import {
   buildCatalogHref,
   hasActiveFilters,
@@ -53,42 +54,46 @@ export default async function CollectionPage({ params, searchParams }: PageProps
   const filtersActive = hasActiveFilters(query)
 
   return (
-    <Container as="main" className={styles.main}>
-      <h1 className={styles.title}>{collection.title}</h1>
-      {collection.description ? (
-        <p className={styles.description}>{collection.description}</p>
-      ) : null}
-
-      <CatalogControls basePath={basePath} query={query} total={result.totalDocs} />
-
-      {result.products.length > 0 ? (
-        <ProductGrid products={result.products} priorityCount={PRIORITY_COUNT} />
-      ) : filtersActive ? (
-        <EmptyState
-          title="No products found"
-          action={{
-            href: buildCatalogHref(basePath, { sort: query.sort }),
-            label: 'Clear filters',
-          }}
-        >
-          Try removing a filter or widening the price range.
-        </EmptyState>
-      ) : (
-        <EmptyState
-          title="No products yet"
-          action={
-            collection.id ? { href: '/collections/all', label: 'Shop all products' } : undefined
-          }
-        >
-          There are no products in this collection right now. Please check back soon.
-        </EmptyState>
-      )}
-
-      <Pagination
-        page={result.page}
-        totalPages={result.totalPages}
-        buildHref={(page) => buildCatalogHref(basePath, { ...query, page })}
+    <main>
+      <PageHeader
+        eyebrow="Collection"
+        title={collection.title}
+        description={collection.description}
+        breadcrumb={[{ label: 'Home', href: '/' }, { label: collection.title }]}
       />
-    </Container>
+
+      <Container className={styles.main}>
+        <CatalogControls basePath={basePath} query={query} total={result.totalDocs} />
+
+        {result.products.length > 0 ? (
+          <ProductGrid products={result.products} priorityCount={PRIORITY_COUNT} />
+        ) : filtersActive ? (
+          <EmptyState
+            title="No products found"
+            action={{
+              href: buildCatalogHref(basePath, { sort: query.sort }),
+              label: 'Clear filters',
+            }}
+          >
+            Try removing a filter or widening the price range.
+          </EmptyState>
+        ) : (
+          <EmptyState
+            title="No products yet"
+            action={
+              collection.id ? { href: '/collections/all', label: 'Shop all products' } : undefined
+            }
+          >
+            There are no products in this collection right now. Please check back soon.
+          </EmptyState>
+        )}
+
+        <Pagination
+          page={result.page}
+          totalPages={result.totalPages}
+          buildHref={(page) => buildCatalogHref(basePath, { ...query, page })}
+        />
+      </Container>
+    </main>
   )
 }

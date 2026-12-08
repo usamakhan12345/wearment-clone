@@ -50,7 +50,10 @@ export function CountdownTimer({ endsAt, restartDaily, initialNow }: CountdownTi
     <div className={styles.timer} role="timer" aria-label="Time remaining">
       {units.map(({ label, value }) => (
         <div key={label} className={styles.box}>
-          <span className={styles.value}>{padCountdownUnit(value)}</span>
+          {/* Re-keyed on every change so the digits replay a small flip-in animation. */}
+          <span key={value} className={styles.value}>
+            {padCountdownUnit(value)}
+          </span>
           <span className={styles.unit}>{label}</span>
         </div>
       ))}

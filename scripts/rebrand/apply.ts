@@ -1,9 +1,9 @@
 /**
- * Renames the brand in the database: Wearments -> AMORA.
+ * Renames the brand in the database: Wearments / AMORA -> Zier Collections.
  *
  * DRY RUN by default (prints what would change, writes nothing). Set APPLY=1 to write.
  * Run `backup.ts` first. Safe to re-run: text already rebranded produces no diff, and media that
- * already has an `amora-` filename is skipped.
+ * already has a `zier-` filename is skipped.
  *
  *   npx cross-env NODE_OPTIONS=--no-deprecation payload run scripts/rebrand/apply.ts
  *   APPLY=1 PHASES=text,globals,media npx cross-env ... payload run scripts/rebrand/apply.ts
@@ -11,11 +11,14 @@
  * PHASES (comma separated, default all):
  *   text     products / categories / pages: vendor, tags, descriptions, page text, Instagram link
  *   globals  site name, copyright, coupon codes, social links
- *   media    swap the logo and banner files for the AMORA versions (same document ids)
+ *   media    swap the banner files for the Zier versions (same document ids) and clear the old
+ *            logo images, so the header and footer show the themed text wordmark
  *
  * Only the capitalised brand name is replaced. Lower-case occurrences are email addresses, the
  * website domain and social handles; those are real, working identifiers and are left for the
  * owner to replace with the new ones.
+ *
+ * Render the banner images first: `node scripts/rebrand/render-assets.ts`.
  */
 import crypto from 'node:crypto'
 import fs from 'node:fs/promises'
@@ -26,21 +29,28 @@ import { getPayload, type Payload } from 'payload'
 import config from '../../src/payload.config'
 import { deleteStoredFile, getPayloadBucket } from '../../src/storage/gridfs'
 
-const BRAND = 'AMORA'
+const BRAND = 'Zier Collections'
+/** Short form for coupon codes, where the full name would not fit. */
+const BRAND_SHORT = 'ZIER'
 const APPLY = process.env.APPLY === '1'
 const PHASES = new Set((process.env.PHASES ?? 'text,globals,media').split(',').map((p) => p.trim()))
 
-const BRAND_ASSETS = path.resolve('brand-assets/amora')
+const BRAND_ASSETS = path.resolve('brand-assets/zier')
 const CACHE = path.resolve('.import-cache/images')
 const STAGING = path.resolve('.rebrand-backup/upload')
 
-/** "Wearments Clothing", "Wearments", "WEARMENTS150" and the possessive "Wearments'" -> AMORA. */
+/**
+ * "Wearments Clothing", "Wearments", "AMORA" (the previous rename) and the coupon codes
+ * "WEARMENTS150" / "AMORA150" -> Zier Collections / ZIER150. "AMORA's" -> "Zier Collections'".
+ */
 export function rebrandText(text: string): string {
   return text
-    .replace(/Wearments(['’])(?!s)/g, `${BRAND}$1s`)
+    .replace(/(?:WEARMENTS|AMORA)(\d+)/g, `${BRAND_SHORT}$1`)
+    .replace(/AMORA(['’])s/g, `${BRAND}$1`)
     .replace(/Wearments Clothing/g, BRAND)
     .replace(/WEARMENTS/g, BRAND)
     .replace(/Wearments/g, BRAND)
+    .replace(/AMORA/g, BRAND)
 }
 
 function deepReplace<T>(value: T): T {
@@ -115,7 +125,7 @@ async function globalsPhase(payload: Payload) {
     const changed = changedFields(doc, (d) => {
       const next = deepReplace(d) as Record<string, unknown>
       if (slug === 'site-settings' && next.social && typeof next.social === 'object') {
-        // The old brand's Instagram and Facebook pages; AMORA's are not known yet.
+        // The old brand's Instagram and Facebook pages; the new ones are not known yet.
         next.social = { ...(next.social as object), instagram: '', facebook: '' }
       }
       return next
@@ -130,37 +140,49 @@ async function globalsPhase(payload: Payload) {
 type MediaDoc = { id: string; filename?: string | null; alt: string; sizes?: { card?: { filename?: string | null } } }
 
 async function mediaPhase(payload: Payload) {
-  console.log('\n== media: logos and banners')
+  console.log('\n== media: banners and logos')
   const bucket = getPayloadBucket(payload)
 
   const site = (await payload.findGlobal({ slug: 'site-settings', depth: 0 })) as { logo?: string | null }
   const footer = (await payload.findGlobal({ slug: 'footer', depth: 0 })) as { logo?: string | null }
 
-  const { docs } = await payload.find({
+  const { docs: candidates } = await payload.find({
     collection: 'media',
-    where: { filename: { like: 'wearments' } },
+    where: { or: [{ filename: { like: 'wearments' } }, { filename: { like: 'amora' } }] },
     pagination: false,
     depth: 0,
   })
+  // Only the brand's own files (logos and numbered banners), never a product photo.
+  const docs = (candidates as unknown as MediaDoc[]).filter(
+    (doc) =>
+      /^(?:wearments|amora)-(?:banner-\d|logo)/.test(doc.filename ?? '') ||
+      doc.id === site.logo ||
+      doc.id === footer.logo,
+  )
 
   type Job = { doc: MediaDoc; label: string; alt: string; source: string }
   const jobs: Job[] = []
-  for (const doc of docs as unknown as MediaDoc[]) {
-    const banner = /^wearments-banner-(\d)/.exec(doc.filename ?? '')
+  for (const doc of docs) {
+    const banner = /^(?:wearments|amora)-banner-(\d)/.exec(doc.filename ?? '')
     if (banner) {
       const n = Number(banner[1])
       const source =
         n === 1
           ? path.join(CACHE, (await fs.readdir(CACHE)).find((f) => f.startsWith('wearments-banner-1-'))!)
           : path.join(BRAND_ASSETS, `banner-${n}.jpg`)
-      jobs.push({ doc, label: `amora-banner-${n}`, alt: `${BRAND} banner ${n}`, source })
-    } else if (doc.id === site.logo) {
-      jobs.push({ doc, label: 'amora-logo', alt: BRAND, source: path.join(BRAND_ASSETS, 'logo-header.png') })
-    } else if (doc.id === footer.logo) {
-      jobs.push({ doc, label: 'amora-logo-footer', alt: BRAND, source: path.join(BRAND_ASSETS, 'logo-footer.png') })
+      jobs.push({ doc, label: `zier-banner-${n}`, alt: `${BRAND} banner ${n}`, source })
+    } else if (doc.id === site.logo || doc.id === footer.logo) {
+      // Not replaced: with no logo image the header and footer draw the site name as a themed
+      // wordmark. The media document stays in the library.
+      console.log(`  ${doc.filename}  ->  not replaced (cleared from ${doc.id === site.logo ? 'site settings' : 'footer'})`)
     } else {
       console.log(`  ! unexpected media with the old name, left alone: ${doc.id} ${doc.filename}`)
     }
+  }
+
+  if (APPLY) {
+    if (site.logo) await payload.updateGlobal({ slug: 'site-settings', data: { logo: null }, depth: 0 })
+    if (footer.logo) await payload.updateGlobal({ slug: 'footer', data: { logo: null }, depth: 0 })
   }
 
   await fs.mkdir(STAGING, { recursive: true })

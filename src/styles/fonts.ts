@@ -1,11 +1,11 @@
-import { Jost, Poppins } from 'next/font/google'
+import { Playfair_Display, Poppins } from 'next/font/google'
 
 /**
  * Self-hosted by next/font at build time. Each font publishes its family through a CSS variable
  * that the design tokens in `base/_root.scss` consume (`--font-sans`, `--font-heading`).
  */
 
-/** Body copy. */
+/** Body copy and UI text. */
 export const bodyFont = Poppins({
   subsets: ['latin'],
   weight: ['400', '500', '600', '700'],
@@ -13,10 +13,11 @@ export const bodyFont = Poppins({
   variable: '--font-sans-loaded',
 })
 
-/** Headings and display text; a free stand-in for the Futura-style face of the original store. */
-export const headingFont = Jost({
+/** Editorial serif for headings and display text. */
+export const headingFont = Playfair_Display({
   subsets: ['latin'],
-  weight: ['300', '400', '500', '600'],
+  weight: ['400', '500', '600', '700'],
+  style: ['normal', 'italic'],
   display: 'swap',
   variable: '--font-heading-loaded',
 })

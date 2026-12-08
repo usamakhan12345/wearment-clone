@@ -7,14 +7,18 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-4);
-  min-height: 50vh;
+  min-height: 60vh;
   padding: var(--space-16) var(--container-gutter);
+  background:
+    radial-gradient(60rem 30rem at 50% -10%, var(--color-primary-faint), transparent 70%),
+    var(--color-bg);
   text-align: center;
 }
 
 .title {
   font-size: var(--text-display);
   font-weight: var(--weight-display);
+  text-wrap: balance;
 }
 
 .srOnly {

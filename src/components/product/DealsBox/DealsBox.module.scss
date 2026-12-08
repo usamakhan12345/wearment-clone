@@ -1,21 +1,22 @@
 @use 'abstracts' as *;
 
+// A "coupon" card: dashed border like a cut-out, themed tint behind.
 .box {
-  display: grid;
-  gap: var(--space-4);
   padding: var(--space-4);
-  border: 1px dashed var(--color-text);
+  border: 1.5px dashed var(--color-primary);
+  border-radius: var(--radius);
+  background: var(--color-primary-soft);
 }
 
 .heading {
-  font-family: var(--font-sans);
-  font-size: var(--text-sm);
-  font-weight: 700;
+  margin-bottom: var(--space-3);
+  font-size: var(--text-lg);
 }
 
 .list {
   display: grid;
   gap: var(--space-3);
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -28,23 +29,21 @@
 }
 
 .code {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.25rem;
-  padding: 0 var(--space-3);
-  background: var(--color-text);
-  color: var(--color-bg);
-  font-family: var(--font-sans);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-primary);
+  color: var(--color-primary-contrast);
   font-size: var(--text-sm);
   font-weight: 700;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.08em;
 }
 
 .description {
+  flex-basis: 100%;
   color: var(--color-text-muted);
   font-size: var(--text-sm);
 
-  &::before {
-    content: '\2014\00a0' / '';
+  @include up('sm') {
+    flex-basis: auto;
   }
 }

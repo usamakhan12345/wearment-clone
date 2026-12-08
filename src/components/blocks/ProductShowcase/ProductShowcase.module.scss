@@ -7,10 +7,10 @@
 .heading {
   @include section-heading;
 
-  margin-bottom: var(--space-6);
+  margin-bottom: var(--space-8);
 
   @include up('md') {
-    margin-bottom: var(--space-8);
+    margin-bottom: var(--space-12);
   }
 }
 
@@ -24,22 +24,24 @@
 
   @include up('md') {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: var(--space-8) var(--space-4);
+    gap: var(--space-12) var(--space-4);
   }
 
   @include up('xl') {
-    column-gap: 2.75rem;
+    column-gap: var(--space-6);
   }
 }
 
-// Announces "Showing 8 of 12 products" after each reveal without taking up space.
-.status {
-  @include visually-hidden;
+// Cards rise in with a small stagger, both on load and when "Show more" reveals another batch.
+.cell {
+  animation: rise-in 0.6s var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
 }
 
-.actions {
-  display: flex;
-  justify-content: center;
+.footer {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
   margin-top: var(--space-8);
 
   @include up('md') {
@@ -47,9 +49,45 @@
   }
 }
 
-.more {
-  @include button-solid;
+// Announces "Showing 8 of 12 products" after each reveal and doubles as the progress caption.
+.status {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
 
-  min-width: 11rem;
-  padding-block: var(--space-4);
+.progress {
+  width: min(14rem, 60%);
+  height: 3px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-border);
+}
+
+.progressBar {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-primary);
+  scale: var(--progress, 0) 1;
+  transform-origin: left;
+  transition: scale 0.6s var(--ease-out);
+}
+
+.more {
+  @include button-outline;
+
+  min-width: 13rem;
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }

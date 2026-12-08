@@ -11,6 +11,7 @@ import { Media } from './collections/Media'
 import { Pages } from './collections/Pages'
 import { Products } from './collections/Products'
 import { Subscribers } from './collections/Subscribers'
+import { Themes } from './collections/Themes'
 import { Users } from './collections/Users'
 import { parseEnv } from './config/env'
 import { Footer } from './globals/Footer'
@@ -29,7 +30,7 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
   },
-  collections: [Users, Pages, Products, Categories, Media, Subscribers],
+  collections: [Users, Pages, Products, Categories, Media, Subscribers, Themes],
   globals: [SiteSettings, Header, Footer, ProductPageSettings],
   editor: lexicalEditor(),
   secret: env.payloadSecret,

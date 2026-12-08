@@ -1,13 +1,15 @@
 /**
- * Renders the AMORA brand assets locally. Reads from `.import-cache/images`, writes to
- * `brand-assets/amora/`. Does NOT touch the database; `upload-assets.ts` does that.
+ * Renders the Zier Collections banners locally. Reads from `.import-cache/images`, writes to
+ * `brand-assets/zier/`. Does NOT touch the database; `apply.ts` (phase `media`) does that.
  *
  *   node scripts/rebrand/render-assets.ts          # uses brand-assets/fonts/Jost.ttf (SIL OFL)
  *   BRAND_FONT=path/to/other.ttf node scripts/rebrand/render-assets.ts
  *
- * - logo-header.png / logo-footer.png: AMORA wordmark, transparent background.
- * - banner-2..6.jpg: the old banners with the baked-in "WEARMENTS" erased and "AMORA" drawn in its
- *   place, in the same position, height and colour. Banner 1 never showed the name.
+ * - banner-2..6.jpg: the old banners with the baked-in "WEARMENTS" erased and "ZIER" drawn in its
+ *   place, in the same position, height and colour. Banner 1 never showed the name. The short mark
+ *   is used because "Zier Collections" would not fit the original text boxes.
+ *
+ * There is no logo image: the storefront draws the site name as a themed text wordmark.
  *
  * Erasing works by detecting the dark text pixels inside a small search box, then replacing them
  * with a vertical blend of the clean rows above and below the box. That is exact for soft walls
@@ -20,11 +22,11 @@ import path from 'node:path'
 
 import sharp from 'sharp'
 
-const BRAND = 'AMORA'
+const BRAND = 'ZIER'
 const FONT = process.env.BRAND_FONT ?? path.resolve('brand-assets/fonts/Jost.ttf')
 
 const SRC = path.resolve('.import-cache/images')
-const OUT = path.resolve('brand-assets/amora')
+const OUT = path.resolve('brand-assets/zier')
 
 type Box = [left: number, top: number, right: number, bottom: number]
 type BannerSpec = { source: string; out: string; box: Box; align: 'center' | 'left' }
@@ -38,7 +40,7 @@ const BANNERS: BannerSpec[] = [
   { source: 'wearments-banner-6-5cd550cf7d.jpg', out: 'banner-6.jpg', box: [270, 458, 750, 545], align: 'center' },
 ]
 
-/** AMORA as a tightly trimmed transparent PNG. `tracking` is letter spacing in Pango units. */
+/** The brand word as a tightly trimmed transparent PNG. `tracking` is letter spacing in Pango units. */
 async function wordmark(color: string, weight: 'Jost' | 'Jost Medium', tracking: number) {
   const { data } = await sharp({
     text: {
@@ -52,41 +54,6 @@ async function wordmark(color: string, weight: 'Jost' | 'Jost Medium', tracking:
     .png()
     .toBuffer({ resolveWithObject: true })
   return sharp(data).trim().png().toBuffer()
-}
-
-async function renderLogos() {
-  const color = '#2d2d2d'
-  const mark = await wordmark(color, 'Jost', 40000)
-  const { width = 0, height = 0 } = await sharp(mark).metadata()
-
-  // Header: wordmark only, padded a little so antialiasing is never clipped.
-  const pad = Math.round(height * 0.18)
-  await sharp(mark)
-    .extend({ top: pad, bottom: pad, left: pad, right: pad, background: { r: 0, g: 0, b: 0, alpha: 0 } })
-    .png()
-    .toFile(path.join(OUT, 'logo-header.png'))
-
-  // Footer: wordmark with a short rule underneath.
-  const ruleWidth = Math.round(width * 0.34)
-  const ruleHeight = Math.max(3, Math.round(height * 0.05))
-  const gap = Math.round(height * 0.32)
-  const canvasW = width + pad * 2
-  const canvasH = height + gap + ruleHeight + pad * 2
-  await sharp({
-    create: { width: canvasW, height: canvasH, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
-  })
-    .composite([
-      { input: mark, left: pad, top: pad },
-      {
-        input: {
-          create: { width: ruleWidth, height: ruleHeight, channels: 4, background: color },
-        },
-        left: Math.round((canvasW - ruleWidth) / 2),
-        top: pad + height + gap,
-      },
-    ])
-    .png()
-    .toFile(path.join(OUT, 'logo-footer.png'))
 }
 
 /** Rolling dilation of a boolean mask by `radius` pixels (separable box). */
@@ -218,7 +185,7 @@ async function renderBanner(spec: BannerSpec) {
     }
   }
 
-  // Draw AMORA at the old text's cap height, in its colour and position.
+  // Draw the brand word at the old text's cap height, in its colour and position.
   const hex = `#${color.map((v) => v.toString(16).padStart(2, '0')).join('')}`
   const mark = await wordmark(hex, 'Jost Medium', 45000)
   const targetH = y1 - y0 + 1
@@ -232,12 +199,10 @@ async function renderBanner(spec: BannerSpec) {
     .toFile(path.join(OUT, spec.out))
 
   console.log(
-    `${spec.out}: old text ${x1 - x0 + 1}x${targetH} at (${x0},${y0}) colour ${hex} -> AMORA ${markW}x${targetH}`,
+    `${spec.out}: old text ${x1 - x0 + 1}x${targetH} at (${x0},${y0}) colour ${hex} -> ${BRAND} ${markW}x${targetH}`,
   )
 }
 
 await fs.mkdir(OUT, { recursive: true })
-await renderLogos()
-console.log('logo-header.png, logo-footer.png written')
 for (const spec of BANNERS) await renderBanner(spec)
 console.log(`\nDone. Review the files in ${OUT}`)

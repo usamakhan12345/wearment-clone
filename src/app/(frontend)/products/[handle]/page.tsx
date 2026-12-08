@@ -116,6 +116,7 @@ export default async function ProductPage({ params }: PageProps) {
           product={product}
           settings={settings}
           whatsappNumber={siteSettings.whatsapp?.number ?? null}
+          productUrl={toAbsoluteUrl(origin, `/products/${encodeURIComponent(product.handle)}`)}
         />
       </Container>
 
