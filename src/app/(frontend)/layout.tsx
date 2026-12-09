@@ -1,3 +1,4 @@
+import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import type { CSSProperties, ReactNode } from 'react'
 
@@ -107,6 +108,8 @@ export default async function FrontendLayout({ children }: { children: ReactNode
         <SiteFooter />
         <WhatsAppButton />
         <ScrollTopButton />
+        {/* Vercel Web Analytics: page views and visitors. Only the public site, not the admin panel; it reports nothing outside a Vercel deployment. */}
+        <Analytics />
       </body>
     </html>
   )
