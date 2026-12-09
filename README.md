@@ -1,6 +1,6 @@
 # shemiproduct
 
-The **AMORA** storefront, a Payload-driven rebuild of a Shopify store (originally wearments.com, renamed; see "Brand" in CLAUDE.md and `scripts/rebrand/`): Next.js (App Router) frontend styled with SCSS, Payload CMS embedded in the same app, MongoDB as the database. All content (239 products, collections, pages, homepage sections, header/footer, ~880 images) is stored in Payload and was imported from the live store.
+The **Zier Collections** storefront, a Payload-driven rebuild of a Shopify store (originally wearments.com, renamed; see "Brand" in CLAUDE.md and `scripts/rebrand/`): Next.js (App Router) frontend styled with SCSS, Payload CMS embedded in the same app, MongoDB as the database. All content (239 products, collections, pages, homepage sections, header/footer, ~880 images) is stored in Payload and was imported from the live store.
 
 ## Stack
 
@@ -28,7 +28,7 @@ npm run dev
 - Admin panel: http://localhost:3000/admin (the first visit asks you to create the initial admin user)
 - REST API: http://localhost:3000/api, GraphQL: http://localhost:3000/api/graphql
 
-Optional: set `SITE_URL` (e.g. `https://shop.example.com`) so Open Graph and canonical URLs are absolute.
+Set `SITE_URL` (e.g. `https://shop.example.com`) in production: canonical links, the sitemap, robots.txt and structured data are built from it. Without it the site uses the address of each request, and a localhost address is blocked from search engines. See "SEO" in CLAUDE.md.
 
 ### Loading the store content
 

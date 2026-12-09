@@ -23,6 +23,8 @@
     "rebrand": "cross-env NODE_OPTIONS=--no-deprecation payload run scripts/rebrand/apply.ts",
     "rebrand:apply": "cross-env NODE_OPTIONS=--no-deprecation APPLY=1 payload run scripts/rebrand/apply.ts",
     "rebrand:scan": "cross-env NODE_OPTIONS=--no-deprecation payload run scripts/rebrand/scan.ts",
+    "seo:seed": "cross-env NODE_OPTIONS=--no-deprecation payload run scripts/seo/seed.ts",
+    "seo:apply": "cross-env NODE_OPTIONS=--no-deprecation APPLY=1 payload run scripts/seo/seed.ts",
     "theme:seed": "cross-env NODE_OPTIONS=--no-deprecation payload run scripts/theme/seed.ts",
     "db:up": "docker compose up -d mongo",
     "db:down": "docker compose down"

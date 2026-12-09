@@ -12,8 +12,8 @@ describe('resolveHref', () => {
   })
 
   it('treats http(s), mailto and tel URLs as external links', () => {
-    expect(resolveHref('https://instagram.com/amora')).toEqual({
-      href: 'https://instagram.com/amora',
+    expect(resolveHref('https://instagram.com/example')).toEqual({
+      href: 'https://instagram.com/example',
       external: true,
     })
     expect(resolveHref('https://www.tiktok.com/@zier.collections')).toEqual({

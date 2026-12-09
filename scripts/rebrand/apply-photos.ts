@@ -1,6 +1,6 @@
 /**
  * Replaces product/Instagram photos in the CMS with the patched versions from
- * `brand-assets/amora/photos/` (made by replace-labels.ts): the old name on neck labels and hang
+ * `brand-assets/zier/photos/` (made by replace-labels.ts): the old name on neck labels and hang
  * tags is gone from the pixels.
  *
  * DRY RUN by default; APPLY=1 writes. Safe to re-run: an image whose media document was already
@@ -24,7 +24,8 @@ import { deleteStoredFile, getPayloadBucket } from '../../src/storage/gridfs'
 import { mapLimit } from '../import-wearments/lib/http'
 
 const APPLY = process.env.APPLY === '1'
-const PHOTOS = path.resolve('brand-assets/amora/photos')
+const FORCE = process.env.FORCE === '1'
+const PHOTOS = path.resolve('brand-assets/zier/photos')
 const STAGING = path.resolve('.rebrand-backup/upload-photos')
 
 type MediaDoc = { id: string; filename?: string | null; sizes?: { card?: { filename?: string | null } } }
@@ -55,7 +56,7 @@ async function main() {
         limit: 1,
         depth: 0,
       })
-      const doc = found.docs[0] as unknown as MediaDoc | undefined
+      let doc = found.docs[0] as unknown as MediaDoc | undefined
       if (!doc) {
         // Either swapped on an earlier run (new name) or never imported.
         const swapped = await payload.find({
@@ -64,9 +65,15 @@ async function main() {
           limit: 1,
           depth: 0,
         })
-        if (swapped.docs.length) stats.alreadyDone++
-        else (stats.noDocument++, problems.push(`${file}: no media document`))
-        return
+        if (FORCE && swapped.docs.length) {
+          // FORCE=1: the patched file changed since it was uploaded, swap it again (the old
+          // upload and its card are deleted below, like any other swap).
+          doc = swapped.docs[0] as unknown as MediaDoc
+        } else {
+          if (swapped.docs.length) stats.alreadyDone++
+          else (stats.noDocument++, problems.push(`${file}: no media document`))
+          return
+        }
       }
       if (!APPLY) {
         stats.swapped++

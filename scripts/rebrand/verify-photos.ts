@@ -13,7 +13,7 @@ import path from 'node:path'
 
 import sharp from 'sharp'
 
-const PHOTOS = path.resolve('brand-assets/amora/photos')
+const PHOTOS = path.resolve('brand-assets/zier/photos')
 const DIR = path.resolve('.rebrand-backup/verify')
 const PYTHON = process.env.RAPID_PYTHON
 const WORKERS = Number(process.env.WORKERS ?? 6)

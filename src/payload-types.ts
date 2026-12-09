@@ -207,6 +207,20 @@ export interface Page {
     };
     [k: string]: unknown;
   } | null;
+  /**
+   * Optional. Leave blank to use a title and description generated from the content above.
+   */
+  seo?: {
+    /**
+     * The blue link in search results. Aim for 50-60 characters; the site name is added automatically.
+     */
+    metaTitle?: string | null;
+    /**
+     * The grey text under the link. Aim for 120-160 characters and say what the shopper will find.
+     */
+    metaDescription?: string | null;
+    noIndex?: boolean | null;
+  };
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -364,6 +378,20 @@ export interface Product {
   }[];
   tags?: string[] | null;
   vendor?: string | null;
+  /**
+   * Optional. Leave blank to use a title and description generated from the content above.
+   */
+  seo?: {
+    /**
+     * The blue link in search results. Aim for 50-60 characters; the site name is added automatically.
+     */
+    metaTitle?: string | null;
+    /**
+     * The grey text under the link. Aim for 120-160 characters and say what the shopper will find.
+     */
+    metaDescription?: string | null;
+    noIndex?: boolean | null;
+  };
   shopifyId?: string | null;
   price?: number | null;
   compareAtPrice?: number | null;
@@ -385,6 +413,20 @@ export interface Category {
   handle: string;
   description?: string | null;
   image?: (string | null) | Media;
+  /**
+   * Optional. Leave blank to use a title and description generated from the content above.
+   */
+  seo?: {
+    /**
+     * The blue link in search results. Aim for 50-60 characters; the site name is added automatically.
+     */
+    metaTitle?: string | null;
+    /**
+     * The grey text under the link. Aim for 120-160 characters and say what the shopper will find.
+     */
+    metaDescription?: string | null;
+    noIndex?: boolean | null;
+  };
   updatedAt: string;
   createdAt: string;
 }
@@ -712,6 +754,13 @@ export interface PagesSelect<T extends boolean = true> {
         testimonials?: T | TestimonialsBlockSelect<T>;
       };
   content?: T;
+  seo?:
+    | T
+    | {
+        metaTitle?: T;
+        metaDescription?: T;
+        noIndex?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -878,6 +927,13 @@ export interface ProductsSelect<T extends boolean = true> {
       };
   tags?: T;
   vendor?: T;
+  seo?:
+    | T
+    | {
+        metaTitle?: T;
+        metaDescription?: T;
+        noIndex?: T;
+      };
   shopifyId?: T;
   price?: T;
   compareAtPrice?: T;
@@ -895,6 +951,13 @@ export interface CategoriesSelect<T extends boolean = true> {
   handle?: T;
   description?: T;
   image?: T;
+  seo?:
+    | T
+    | {
+        metaTitle?: T;
+        metaDescription?: T;
+        noIndex?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1029,6 +1092,54 @@ export interface SiteSetting {
      */
     number?: string | null;
     message?: string | null;
+  };
+  /**
+   * How the home page and the whole site appear in Google. Blank fields use built-in defaults.
+   */
+  seo?: {
+    /**
+     * The full title, e.g. "ZIER Collections | Ladies Suits, Lawn & Linen Clothing". Aim for 50-60 characters and lead with the brand name.
+     */
+    homeTitle?: string | null;
+    /**
+     * The grey text under the title. Aim for 120-160 characters.
+     */
+    homeDescription?: string | null;
+    /**
+     * Shown as a short written section at the bottom of the home page. Real text about the brand helps search engines understand the site.
+     */
+    homeIntroHeading?: string | null;
+    /**
+     * A few sentences. Separate paragraphs with a blank line.
+     */
+    homeIntro?: string | null;
+    /**
+     * Shown when the site is shared on WhatsApp, Facebook or X. Ideal size 1200 x 630. Blank uses a generated brand card.
+     */
+    defaultOgImage?: (string | null) | Media;
+    /**
+     * e.g. "Zier", "Zier Clothing". Reported to Google as alternate names of the brand.
+     */
+    alternateNames?: string[] | null;
+    /**
+     * Only the code from the "HTML tag" verification method (the content="..." value).
+     */
+    googleVerification?: string | null;
+    bingVerification?: string | null;
+  };
+  /**
+   * Optional contact and address details used in the site's structured data. Leave out anything you do not want public.
+   */
+  business?: {
+    email?: string | null;
+    streetAddress?: string | null;
+    city?: string | null;
+    region?: string | null;
+    postalCode?: string | null;
+    /**
+     * Two-letter country code, e.g. PK.
+     */
+    country?: string | null;
   };
   social?: {
     instagram?: string | null;
@@ -1206,6 +1317,28 @@ export interface SiteSettingsSelect<T extends boolean = true> {
     | {
         number?: T;
         message?: T;
+      };
+  seo?:
+    | T
+    | {
+        homeTitle?: T;
+        homeDescription?: T;
+        homeIntroHeading?: T;
+        homeIntro?: T;
+        defaultOgImage?: T;
+        alternateNames?: T;
+        googleVerification?: T;
+        bingVerification?: T;
+      };
+  business?:
+    | T
+    | {
+        email?: T;
+        streetAddress?: T;
+        city?: T;
+        region?: T;
+        postalCode?: T;
+        country?: T;
       };
   social?:
     | T

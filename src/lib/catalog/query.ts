@@ -125,6 +125,14 @@ export function hasActiveFilters(query: CatalogQuery): boolean {
 }
 
 /**
+ * True when the URL shows a filtered or re-sorted copy of a listing. Search engines should not
+ * index those (the products are the same ones as the plain listing).
+ */
+export function isListingVariant(query: CatalogQuery): boolean {
+  return hasActiveFilters(query) || query.sort !== DEFAULT_SORT
+}
+
+/**
  * Builds a link to `basePath` carrying `query`, leaving out default values so URLs stay short
  * and canonical. `extra` params (e.g. the search term) are kept as given.
  */

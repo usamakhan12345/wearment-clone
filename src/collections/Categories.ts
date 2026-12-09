@@ -2,6 +2,7 @@ import type { CollectionConfig } from 'payload'
 
 import { isAuthenticated } from '@/access'
 import { handleField } from '@/fields/handle'
+import { seoField } from '@/fields/seo'
 
 /** Shopify calls these "collections"; named `categories` here to avoid clashing with Payload's term. */
 export const Categories: CollectionConfig = {
@@ -22,5 +23,6 @@ export const Categories: CollectionConfig = {
     handleField(),
     { name: 'description', type: 'textarea' },
     { name: 'image', type: 'upload', relationTo: 'media' },
+    seoField(),
   ],
 }

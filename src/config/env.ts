@@ -5,6 +5,11 @@ export type Env = {
   payloadSecret: string
   /** Public origin of the site (no trailing slash); used for absolute URLs in metadata. */
   siteUrl: string
+  /**
+   * True when SITE_URL was set. When it was not, `siteUrl` is only the localhost default and the
+   * SEO output (canonical links, sitemap) uses the host of the incoming request instead.
+   */
+  siteUrlConfigured: boolean
 }
 
 type RequiredKey = 'databaseUrl' | 'payloadSecret'
@@ -43,5 +48,6 @@ export function parseEnv(source: EnvSource): Env {
   return {
     ...required,
     siteUrl: (source.SITE_URL?.trim() || DEFAULT_SITE_URL).replace(/\/+$/, ''),
+    siteUrlConfigured: Boolean(source.SITE_URL?.trim()),
   }
 }

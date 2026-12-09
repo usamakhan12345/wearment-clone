@@ -13,6 +13,7 @@ describe('parseEnv', () => {
       databaseUrl: 'mongodb://127.0.0.1:27017/test',
       payloadSecret: 'secret',
       siteUrl: 'http://localhost:3000',
+      siteUrlConfigured: false,
     })
   })
 
@@ -24,6 +25,7 @@ describe('parseEnv', () => {
     })
 
     expect(env.siteUrl).toBe('https://shop.example.com')
+    expect(env.siteUrlConfigured).toBe(true)
   })
 
   it('lists every missing variable in the error', () => {
