@@ -38,6 +38,7 @@
     "@payloadcms/plugin-cloud-storage": "3.94.0",
     "@payloadcms/richtext-lexical": "3.94.0",
     "@payloadcms/ui": "3.94.0",
+    "@vercel/analytics": "^2.0.1",
     "cross-env": "^10.1.0",
     "graphql": "^16.15.0",
     "mongodb": "6.20.0",
