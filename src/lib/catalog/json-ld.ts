@@ -8,6 +8,10 @@ export type ProductJsonLdInput = {
   url?: string | null
   sku?: string | null
   brand?: string | null
+  /** Collection the product belongs to (e.g. "Linen"). */
+  category?: string | null
+  /** Shown as the seller of the offer. */
+  sellerName?: string | null
   price?: number | null
   currency?: string
   available: boolean
@@ -19,10 +23,12 @@ export function buildProductJsonLd(input: ProductJsonLdInput): ProductJsonLd {
   const data: ProductJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Product',
+    ...(input.url ? { '@id': `${input.url}#product`, url: input.url } : {}),
     name: input.name,
   }
 
   if (input.description) data.description = input.description
+  if (input.category) data.category = input.category
   if (input.images && input.images.length > 0) data.image = input.images
   if (input.sku) data.sku = input.sku
   if (input.brand) data.brand = { '@type': 'Brand', name: input.brand }
@@ -33,9 +39,11 @@ export function buildProductJsonLd(input: ProductJsonLdInput): ProductJsonLd {
       ...(input.url ? { url: input.url } : {}),
       price: input.price.toFixed(2),
       priceCurrency: input.currency ?? 'PKR',
+      itemCondition: 'https://schema.org/NewCondition',
       availability: input.available
         ? 'https://schema.org/InStock'
         : 'https://schema.org/OutOfStock',
+      ...(input.sellerName ? { seller: { '@type': 'Organization', name: input.sellerName } } : {}),
     }
   }
 

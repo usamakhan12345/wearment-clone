@@ -4,6 +4,7 @@ import {
   buildCatalogHref,
   DEFAULT_SORT,
   hasActiveFilters,
+  isListingVariant,
   parseCatalogSearchParams,
   parsePage,
   parsePrice,
@@ -134,6 +135,19 @@ describe('hasActiveFilters', () => {
     expect(hasActiveFilters(base)).toBe(false)
     expect(hasActiveFilters({ ...base, priceMax: 100 })).toBe(true)
     expect(hasActiveFilters({ ...base, availability: 'in' })).toBe(true)
+  })
+})
+
+describe('isListingVariant', () => {
+  it('is false for the plain listing and any page of it', () => {
+    expect(isListingVariant(parseCatalogSearchParams({}))).toBe(false)
+    expect(isListingVariant(parseCatalogSearchParams({ page: '3' }))).toBe(false)
+  })
+
+  it('is true when the listing is filtered or re-sorted', () => {
+    expect(isListingVariant(parseCatalogSearchParams({ sort_by: 'title-ascending' }))).toBe(true)
+    expect(isListingVariant(parseCatalogSearchParams({ price_max: '5000' }))).toBe(true)
+    expect(isListingVariant(parseCatalogSearchParams({ availability: 'in' }))).toBe(true)
   })
 })
 

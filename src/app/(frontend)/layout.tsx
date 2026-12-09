@@ -7,10 +7,13 @@ import { SiteFooter } from '@/components/layout/SiteFooter/SiteFooter'
 import { SiteHeader } from '@/components/layout/SiteHeader/SiteHeader'
 import { CONTENT_ID, SkipLink } from '@/components/layout/SkipLink/SkipLink'
 import { WhatsAppButton } from '@/components/layout/WhatsAppButton/WhatsAppButton'
-import { parseEnv } from '@/config/env'
 import { siteConfig } from '@/config/site'
+import { SEO_KEYWORDS, SEO_LOCALE } from '@/lib/seo/defaults'
+import { toOgImage } from '@/lib/seo/metadata'
 import { themeBrowserColor, themeToCssVars } from '@/lib/theme'
 import { getSiteSettings } from '@/services/globals'
+import { defaultShareImage, siteNameOf } from '@/services/seo'
+import { getSiteOrigin, isIndexableOrigin } from '@/services/site-origin'
 import { getActiveTheme } from '@/services/theme'
 import { fontVariables } from '@/styles/fonts'
 import '@/styles/global.scss'
@@ -18,15 +21,56 @@ import '@/styles/global.scss'
 import styles from './layout.module.scss'
 
 export async function generateMetadata(): Promise<Metadata> {
-  const settings = await getSiteSettings()
-  const siteName = settings.siteName?.trim() || siteConfig.name
-  const description = settings.tagline?.trim() || siteConfig.description
+  const [settings, origin, indexable] = await Promise.all([
+    getSiteSettings(),
+    getSiteOrigin(),
+    isIndexableOrigin(),
+  ])
+  const siteName = siteNameOf(settings)
+  const description =
+    settings.seo?.homeDescription?.trim() || settings.tagline?.trim() || siteConfig.description
+  const image = defaultShareImage(origin, settings)
+  const googleVerification = settings.seo?.googleVerification?.trim()
+  const bingVerification = settings.seo?.bingVerification?.trim()
 
   return {
-    // Resolves relative Open Graph / canonical URLs. Set SITE_URL in production.
-    metadataBase: new URL(parseEnv(process.env).siteUrl),
+    // Resolves relative Open Graph / canonical URLs: SITE_URL, else the host of the request.
+    metadataBase: new URL(origin),
+    applicationName: siteName,
     title: { default: siteName, template: `%s | ${siteName}` },
     description,
+    keywords: [...SEO_KEYWORDS],
+    creator: siteName,
+    publisher: siteName,
+    formatDetection: { telephone: false, email: false, address: false },
+    // Never let a development or preview host into search results (robots.txt blocks it too).
+    robots: indexable
+      ? {
+          index: true,
+          follow: true,
+          googleBot: {
+            index: true,
+            follow: true,
+            'max-image-preview': 'large',
+            'max-snippet': -1,
+            'max-video-preview': -1,
+          },
+        }
+      : { index: false, follow: false },
+    verification: {
+      ...(googleVerification ? { google: googleVerification } : {}),
+      ...(bingVerification ? { other: { 'msvalidate.01': bingVerification } } : {}),
+    },
+    // Pages that set their own openGraph / twitter replace these entirely (see buildPageMetadata).
+    openGraph: {
+      type: 'website',
+      siteName,
+      locale: SEO_LOCALE,
+      title: siteName,
+      description,
+      images: [toOgImage(image, siteName)],
+    },
+    twitter: { card: 'summary_large_image', title: siteName, description, images: [image.url] },
   }
 }
 

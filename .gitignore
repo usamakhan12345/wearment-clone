@@ -36,5 +36,19 @@ npm-debug.log*
 # importer download cache
 /.import-cache
 
-# rebrand: database backup taken before the AMORA rename
+# rebrand: database backup taken before the rebrand
 /.rebrand-backup
+
+# images are never committed: product photos live in MongoDB (GridFS), not in git.
+# (Vector icons such as src/app/icon.svg are source code and are allowed.)
+*.jpg
+*.jpeg
+*.png
+*.webp
+*.gif
+*.avif
+*.bmp
+*.tif
+*.tiff
+*.heic
+*.psd

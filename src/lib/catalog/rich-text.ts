@@ -56,6 +56,19 @@ export function lexicalToPlainText(data: unknown): string {
   return parts.join('').replace(/\s+/g, ' ').trim()
 }
 
+/** Plain text of each top-level block (paragraph, heading, list, ...), in document order. */
+export function lexicalBlocks(data: unknown): Array<{ type: string; text: string }> {
+  return rootChildren(data).flatMap((node) => {
+    if (!isNode(node)) return []
+
+    const parts: string[] = []
+    collectText([node], parts)
+    const text = parts.join('').replace(/\s+/g, ' ').trim()
+
+    return text ? [{ type: typeof node.type === 'string' ? node.type : '', text }] : []
+  })
+}
+
 function containsContent(nodes: unknown[]): boolean {
   return nodes.some((node) => {
     if (!isNode(node)) return false

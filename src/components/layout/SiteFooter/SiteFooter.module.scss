@@ -59,11 +59,13 @@
 // Uploaded logos are usually dark; flip them to light so they read on the dark band.
 .logo {
   width: auto;
-  height: 2.75rem;
+  max-width: 16rem;
+  height: 4.5rem;
+  object-fit: contain;
   filter: brightness(0) invert(1);
 
   @include up('md') {
-    height: 3.25rem;
+    height: 5.5rem;
   }
 }
 

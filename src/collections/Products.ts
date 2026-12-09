@@ -2,6 +2,7 @@ import type { CollectionBeforeChangeHook, CollectionConfig } from 'payload'
 
 import { isAuthenticated, isAuthenticatedOrPublished } from '@/access'
 import { handleField } from '@/fields/handle'
+import { seoField } from '@/fields/seo'
 import { deriveProductPricing, type PricedVariant } from '@/lib/product-pricing'
 
 /**
@@ -78,6 +79,7 @@ export const Products: CollectionConfig = {
     },
     { name: 'tags', type: 'text', hasMany: true },
     { name: 'vendor', type: 'text' },
+    seoField(),
     {
       name: 'shopifyId',
       type: 'text',

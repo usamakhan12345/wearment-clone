@@ -3,7 +3,10 @@
 // Toolbar above a listing: filters on the left, sorting and the product count on the right.
 .bar {
   position: sticky;
-  top: 4.25rem; // sits under the sticky header
+
+  // Follows the header: right under it while it shows, flush with the top of the screen once it has
+  // slid away. HeaderShell keeps `--header-offset` up to date; the fallback is the scrolled height.
+  top: var(--header-offset, calc(4.25rem + 1px));
   z-index: 5;
   display: flex;
   flex-wrap: wrap;
@@ -19,14 +22,12 @@
   color: var(--color-text-muted);
   font-size: var(--text-sm);
   backdrop-filter: saturate(1.4) blur(12px);
-  transition: opacity var(--dur) ease;
+  transition:
+    opacity var(--dur) ease,
+    top var(--dur) var(--ease-out); // same timing as the header's slide, so they move together
 
   &[aria-busy='true'] {
     opacity: 0.65;
-  }
-
-  @include up('md') {
-    top: 5.25rem;
   }
 }
 

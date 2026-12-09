@@ -1,7 +1,7 @@
 /**
- * Replaces the old brand name printed in photos (neck labels, hang tags, bags) with AMORA.
+ * Replaces the old brand name printed in photos (neck labels, hang tags, bags) with ZIER.
  * Reads detections from `find-labels.ts` (`.rebrand-backup/labels.json`) and the original images in
- * `.import-cache/images`; writes patched JPEGs to `brand-assets/amora/photos/` and before/after
+ * `.import-cache/images`; writes patched JPEGs to `brand-assets/zier/photos/` and before/after
  * contact sheets to `.rebrand-backup/qa/`. Does NOT touch the database (see apply-photos.ts).
  *
  *   node scripts/rebrand/replace-labels.ts
@@ -12,9 +12,9 @@
  *
  * Per detection: (1) take the pixels inside the OCR box, split ink from label background with an
  * Otsu threshold; (2) erase the ink (plus a thin halo) by diffusion inpainting, so the fill
- * continues the label/fabric gradient; (3) draw AMORA in Jost at the old text's height, angle and
+ * continues the label/fabric gradient; (3) draw ZIER in Jost at the old text's height, angle and
  * colour, slightly blurred to match the photo. Text that is cut off (hang tag half under a
- * collar) is erased but not redrawn, because AMORA would spill over the garment.
+ * collar) is erased but not redrawn, because ZIER would spill over the garment.
  *
  * Runs on Node's native TypeScript support: erasable syntax only.
  */
@@ -23,12 +23,12 @@ import path from 'node:path'
 
 import sharp, { type OverlayOptions } from 'sharp'
 
-const CACHE = path.resolve('.import-cache/images')
-const OUT_DIR = path.resolve('brand-assets/amora/photos')
+const CACHE = path.resolve(process.env.SOURCE_DIR ?? '.import-cache/images')
+const OUT_DIR = path.resolve(process.env.OUT_DIR ?? 'brand-assets/zier/photos')
 const TAG = process.env.TAG ? `-${process.env.TAG}` : ''
 const QA_DIR = path.resolve(`.rebrand-backup/qa${TAG}`)
 const FONT = process.env.BRAND_FONT ?? path.resolve('brand-assets/fonts/Jost.ttf')
-const BRAND = 'AMORA'
+const BRAND = 'ZIER'
 
 type Detection = {
   file: string
@@ -207,7 +207,7 @@ function glyphAlpha(weight: 'Jost' | 'Jost Medium'): Promise<Buffer> {
   return cached
 }
 
-/** AMORA as a solid-colour RGBA image with the glyphs in the alpha channel. */
+/** ZIER as a solid-colour RGBA image with the glyphs in the alpha channel. */
 async function wordmark(color: [number, number, number], weight: 'Jost' | 'Jost Medium', heightPx: number) {
   const alpha = await sharp(await glyphAlpha(weight)).resize({ height: Math.max(2, Math.round(heightPx)) }).png().toBuffer()
   const { width = 1, height = 1 } = await sharp(alpha).metadata()

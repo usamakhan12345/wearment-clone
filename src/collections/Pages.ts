@@ -3,6 +3,7 @@ import type { CollectionConfig } from 'payload'
 import { isAuthenticated, isAuthenticatedOrPublished } from '@/access'
 import { pageBlocks } from '@/blocks'
 import { handleField } from '@/fields/handle'
+import { seoField } from '@/fields/seo'
 
 /** Slug of the page rendered at `/`. */
 export const HOME_PAGE_SLUG = 'home'
@@ -36,5 +37,6 @@ export const Pages: CollectionConfig = {
       type: 'richText',
       admin: { description: 'Free-form body, used by text pages such as policies and FAQs.' },
     },
+    seoField(),
   ],
 }

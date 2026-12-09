@@ -20,7 +20,7 @@ import { spawn } from 'node:child_process'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
-const CACHE = path.resolve('.import-cache/images')
+const CACHE = path.resolve(process.env.SOURCE_DIR ?? '.import-cache/images')
 const BACKUP = path.resolve('.rebrand-backup')
 const OUT_NAME = process.env.OUT ?? 'labels'
 const OCR_LINES = path.join(BACKUP, `${OUT_NAME}.ocr.jsonl`)
@@ -51,7 +51,13 @@ function distance(a: string, b: string): number {
 /** A token that is (a damaged or truncated reading of) the brand name. */
 const isBrandToken = (text: string) => {
   const n = norm(text)
-  return n.length >= 5 && distance(n, TARGET) <= 3
+  if (n.length >= 5 && distance(n, TARGET) <= 3) return true
+  // FRAGMENTS=1: also text cut off by the image edge or a collar ("ENTS", "RMENTS", "WEARME").
+  // Suffixes from 4 letters, prefixes from 6 (a bare "WEAR" is an ordinary word).
+  if (process.env.FRAGMENTS === '1') {
+    return (n.length >= 4 && TARGET.endsWith(n)) || (n.length >= 6 && TARGET.startsWith(n))
+  }
+  return false
 }
 
 type Region = {

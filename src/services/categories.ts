@@ -1,6 +1,7 @@
 import { cache } from 'react'
 
 import { getPayloadClient } from '@/lib/payload'
+import type { Category } from '@/payload-types'
 
 import { toImageData, type ImageData } from './products'
 
@@ -19,6 +20,8 @@ export type CollectionData = {
   title: string
   description: string | null
   image: ImageData | null
+  /** Editor overrides from the SEO group in the admin panel. */
+  seo: Category['seo'] | null
 }
 
 const ALL_COLLECTION: CollectionData = {
@@ -27,6 +30,7 @@ const ALL_COLLECTION: CollectionData = {
   title: 'Products',
   description: null,
   image: null,
+  seo: null,
 }
 
 /** Resolves a collection by URL handle, or `null` when it does not exist. */
@@ -54,6 +58,26 @@ export const getCollectionByHandle = cache(
       title: category.title,
       description: category.description?.trim() || null,
       image: toImageData(category.image, 'original'),
+      seo: category.seo ?? null,
     }
   },
 )
+
+export type CollectionLink = { handle: string; title: string }
+
+/** Every collection's name and handle, for link lists (home page text, sitemap-style footers). */
+export const getCollectionLinks = cache(async (): Promise<CollectionLink[]> => {
+  const payload = await getPayloadClient()
+
+  const { docs } = await payload.find({
+    collection: 'categories',
+    depth: 0,
+    limit: 0,
+    pagination: false,
+    sort: 'title',
+    select: { handle: true, title: true },
+    overrideAccess: false,
+  })
+
+  return docs.map((doc) => ({ handle: doc.handle, title: doc.title }))
+})

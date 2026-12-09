@@ -50,7 +50,7 @@ export async function SiteHeader() {
           <Logo
             image={logo}
             name={siteName}
-            height={32}
+            height={60}
             className={styles.logo}
             wordmarkClassName={styles.wordmark}
             preload

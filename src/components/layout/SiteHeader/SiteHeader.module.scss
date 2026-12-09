@@ -93,12 +93,24 @@
   }
 }
 
+// Sized to fill the header bar (4.25rem on phones, 5.25rem on wide screens, 4.25rem once scrolled)
+// with a little air above and below. `contain` keeps a very wide logo from being squashed.
 .logo {
   width: auto;
-  height: 1.75rem;
+  max-width: 12rem;
+  height: 2.75rem;
+  object-fit: contain;
+  transition: height var(--dur) var(--ease-out);
 
   @include up('md') {
-    height: 2.25rem;
+    height: 3.75rem;
+  }
+
+  .header[data-state='scrolled'] &,
+  .header[data-state='hidden'] & {
+    @include up('md') {
+      height: 3rem;
+    }
   }
 }
 

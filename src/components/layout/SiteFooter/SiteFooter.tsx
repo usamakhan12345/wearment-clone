@@ -87,7 +87,7 @@ export async function SiteFooter() {
                     <Logo
                       image={logo}
                       name={siteName}
-                      height={60}
+                      height={88}
                       className={styles.logo}
                       wordmarkClassName={styles.wordmark}
                     />
