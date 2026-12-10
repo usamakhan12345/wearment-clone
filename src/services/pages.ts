@@ -1,6 +1,6 @@
-import { cache } from 'react'
-
 import { getPayloadClient } from '@/lib/payload'
+
+import { cachedHit, cachedRead } from './cached'
 
 /**
  * Data-access layer for the `pages` collection. Route files call these functions instead of
@@ -9,13 +9,13 @@ import { getPayloadClient } from '@/lib/payload'
  * `overrideAccess: false` makes the Local API enforce the collection's access rules (the Local
  * API bypasses them by default). With no user attached, that restricts results to published docs.
  *
- * Wrapped in React `cache` so `generateMetadata` and the page component share a single query per
- * request.
+ * Cached (see `cached.ts`), which also makes `generateMetadata` and the page component share a
+ * single query per request.
  */
 
 const LIST_LIMIT = 50
 
-export const getPublishedPages = cache(async () => {
+export const getPublishedPages = cachedRead('published-pages', async () => {
   const payload = await getPayloadClient()
 
   const { docs } = await payload.find({
@@ -30,7 +30,7 @@ export const getPublishedPages = cache(async () => {
   return docs
 })
 
-export const getPageBySlug = cache(async (slug: string) => {
+export const getPageBySlug = cachedHit('page-by-slug', async (slug: string) => {
   const payload = await getPayloadClient()
 
   const { docs } = await payload.find({

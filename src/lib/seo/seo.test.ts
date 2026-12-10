@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import {
   ALL_PRODUCTS_DESCRIPTION,
+  BRAND_SOCIAL_DEFAULTS,
+  DEFAULT_FAQ,
   DESCRIPTION_MAX,
   HOME_DESCRIPTION,
   HOME_TITLE_TAIL,
@@ -9,18 +11,25 @@ import {
 import { buildPageMetadata } from './metadata'
 import { collectionMeta, homeMeta, pageMeta, productMeta } from './meta'
 import { isLocalOrigin, pickSiteOrigin } from './origin'
+import { proposeHandles, slugForTitle } from './handles'
+import { publicPagePath, publicPageSlug, storedPageSlug } from './page-slugs'
 import { buildRobots } from './robots'
 import {
   buildBreadcrumbJsonLd,
   buildCollectionPageJsonLd,
   buildItemListJsonLd,
   buildOrganizationJsonLd,
+  buildWebPageJsonLd,
   buildWebSiteJsonLd,
   jsonLdGraph,
+  pageTypeFor,
   toE164,
 } from './schema'
 import { buildSitemap } from './sitemap'
-import { cleanText, joinWithin, leadParagraph } from './text'
+import { mergeSocialLinks } from './social'
+import { cleanAlt, cleanText, joinWithin, leadParagraph } from './text'
+import { variantsForSchema } from './variants'
+import { buildIco } from '../brand/ico'
 
 const paragraph = (text: string) => ({ type: 'paragraph', children: [{ type: 'text', text }] })
 const heading = (text: string) => ({
@@ -224,7 +233,7 @@ describe('structured data', () => {
     })
 
     expect(node).toMatchObject({
-      '@type': 'Organization',
+      '@type': ['Organization', 'OnlineStore'],
       '@id': `${origin}/#organization`,
       alternateName: ['Zier', 'Zier Clothing'],
       sameAs: ['https://www.instagram.com/ziercollection/'],
@@ -433,5 +442,292 @@ describe('item list positions', () => {
     expect(
       (node.itemListElement as Array<{ position: number }>).map((item) => item.position),
     ).toEqual([51, 52])
+  })
+})
+
+describe('cleanAlt', () => {
+  it('drops hashtags, emoji and extra spaces from stored alt text', () => {
+    expect(cleanAlt('🌸 Rose lawn suit #ziercollection #ladiessuits  ')).toBe('Rose lawn suit')
+    expect(cleanAlt('#onlyhashtags #here')).toBe('')
+    expect(cleanAlt(null)).toBe('')
+  })
+
+  it('keeps alt text short enough to read aloud', () => {
+    expect(cleanAlt('word '.repeat(80)).length).toBeLessThanOrEqual(125)
+  })
+})
+
+describe('description labels and uniqueness', () => {
+  it('ignores a "Short Description:" label at the start of a paragraph', () => {
+    const data = doc(
+      paragraph('Short Description: A soft lawn suit with a printed dupatta for summer.'),
+    )
+
+    expect(leadParagraph(data)).toBe('A soft lawn suit with a printed dupatta for summer.')
+  })
+
+  it('leads with the product name when the description does not say it, so snippets stay unique', () => {
+    const generic = 'Elevate your wardrobe with this soft lawn suit and printed dupatta.'
+    const first = productMeta({
+      title: 'Olive Mist',
+      lead: generic,
+      brand: 'Zier',
+      available: true,
+      price: 3000,
+    })
+    const second = productMeta({
+      title: 'Sky Blossom',
+      lead: generic,
+      brand: 'Zier',
+      available: true,
+      price: 3000,
+    })
+
+    expect(first.description.startsWith('Olive Mist: ')).toBe(true)
+    expect(first.description).not.toBe(second.description)
+    expect(first.description.length).toBeLessThanOrEqual(DESCRIPTION_MAX)
+  })
+
+  it('does not repeat the name when the description already contains it', () => {
+    const meta = productMeta({
+      title: 'Olive Mist',
+      lead: 'Olive Mist is a soft lawn suit with a printed dupatta.',
+      brand: 'Zier',
+      available: true,
+    })
+
+    expect(meta.description.startsWith('Olive Mist is')).toBe(true)
+  })
+})
+
+describe('social links', () => {
+  it('fills blanks with the official profiles and lets the CMS override them', () => {
+    expect(mergeSocialLinks(null)).toEqual(BRAND_SOCIAL_DEFAULTS)
+    expect(mergeSocialLinks({ instagram: ' https://instagram.com/other ', tiktok: '' })).toEqual({
+      ...BRAND_SOCIAL_DEFAULTS,
+      instagram: 'https://instagram.com/other',
+    })
+  })
+
+  it('only lists real http(s) profiles', () => {
+    for (const url of Object.values(BRAND_SOCIAL_DEFAULTS)) expect(url).toMatch(/^https:\/\//)
+  })
+})
+
+describe('page slug aliases', () => {
+  it('maps stored import-style slugs to clean ones and back', () => {
+    expect(publicPageSlug('faqs-page-mar-19-11-21-25')).toBe('faqs')
+    expect(storedPageSlug('faqs')).toBe('faqs-page-mar-19-11-21-25')
+    expect(publicPageSlug('contact')).toBe('contact')
+    expect(storedPageSlug('contact')).toBe('contact')
+  })
+
+  it('rewrites CMS links to the clean address and leaves other paths alone', () => {
+    expect(publicPagePath('/pages/about-page-mar-19-10-58-07')).toBe('/pages/about-us')
+    expect(publicPagePath('/pages/contact')).toBe('/pages/contact')
+    expect(publicPagePath('/collections/linen')).toBe('/collections/linen')
+  })
+})
+
+describe('variantsForSchema', () => {
+  it('reads the size and colour from the option names', () => {
+    const variants = variantsForSchema(
+      [{ name: 'Size' }, { name: 'Colors' }],
+      [
+        { title: 'S / Red', option1: 'S', option2: 'Red', price: 100, available: true },
+        { title: 'M / Red', option1: 'M', option2: 'Red', price: 100, available: false },
+      ],
+    )
+
+    expect(variants[0]).toMatchObject({ size: 'S', color: 'Red', available: true })
+    expect(variants[1]).toMatchObject({ size: 'M', available: false })
+  })
+
+  it('does not guess options with other names', () => {
+    const [variant] = variantsForSchema([{ name: 'Material' }], [{ option1: 'Silk', price: 1 }])
+
+    expect(variant?.size).toBeNull()
+    expect(variant?.color).toBeNull()
+  })
+})
+
+describe('more structured data', () => {
+  it('describes the shop as an online store with its profiles', () => {
+    const node = buildOrganizationJsonLd({
+      origin: 'https://zier.test',
+      name: 'ZIER Collections',
+      slogan: 'Be rare. Be Zier.',
+      sameAs: Object.values(BRAND_SOCIAL_DEFAULTS),
+    })
+
+    expect(node['@type']).toEqual(['Organization', 'OnlineStore'])
+    expect(node.slogan).toBe('Be rare. Be Zier.')
+    expect(node.sameAs).toHaveLength(3)
+  })
+
+  it('ties a page to the site, the brand and its breadcrumb', () => {
+    const page = buildWebPageJsonLd({
+      origin: 'https://zier.test',
+      path: '/pages/contact',
+      name: 'Contact Us',
+      type: 'ContactPage',
+      hasBreadcrumb: true,
+    })
+    const crumbs = buildBreadcrumbJsonLd(
+      'https://zier.test',
+      [{ name: 'Home', path: '/' }],
+      '/pages/contact',
+    )
+
+    expect(page['@type']).toBe('ContactPage')
+    expect(page.breadcrumb).toEqual({ '@id': crumbs['@id'] })
+    expect(page.isPartOf).toEqual({ '@id': 'https://zier.test/#website' })
+    expect(page.about).toEqual({ '@id': 'https://zier.test/#organization' })
+  })
+
+  it('picks the page type from the title or address', () => {
+    expect(pageTypeFor('contact', 'Contact Us')).toBe('ContactPage')
+    expect(pageTypeFor('about-us', 'About Us')).toBe('AboutPage')
+    expect(pageTypeFor('shipping-policy', 'Shipping Policy')).toBe('WebPage')
+  })
+})
+
+describe('sitemap: hidden documents and clean page addresses', () => {
+  it('leaves out noindex documents and lists pages by their clean slug', () => {
+    const entries = buildSitemap('https://zier.test', {
+      collections: [{ handle: 'linen' }, { handle: 'secret', noIndex: true }],
+      products: [{ handle: 'a' }, { handle: 'b', noIndex: true }],
+      pages: [{ slug: 'faqs-page-mar-19-11-21-25' }, { slug: 'draft', noIndex: true }],
+    }).map((entry) => entry.url)
+
+    expect(entries).toContain('https://zier.test/pages/faqs')
+    expect(entries).not.toContain('https://zier.test/pages/faqs-page-mar-19-11-21-25')
+    expect(entries).not.toContain('https://zier.test/collections/secret')
+    expect(entries).not.toContain('https://zier.test/products/b')
+    expect(entries).not.toContain('https://zier.test/pages/draft')
+  })
+})
+
+describe('default FAQ', () => {
+  it('has real answers, links that point at site pages, and no hidden claims', () => {
+    expect(DEFAULT_FAQ.length).toBeGreaterThanOrEqual(5)
+
+    for (const item of DEFAULT_FAQ) {
+      expect(item.question.endsWith('?')).toBe(true)
+      expect(item.answer.length).toBeGreaterThan(40)
+      if (item.href) expect(item.href.startsWith('/')).toBe(true)
+    }
+  })
+})
+
+describe('buildIco', () => {
+  it('packs PNG images behind a valid icon header', () => {
+    const ico = buildIco([
+      { size: 16, png: new Uint8Array([1, 2, 3]) },
+      { size: 48, png: new Uint8Array([4, 5]) },
+    ])
+    const view = new DataView(ico.buffer)
+
+    expect(view.getUint16(2, true)).toBe(1)
+    expect(view.getUint16(4, true)).toBe(2)
+    expect(view.getUint8(6)).toBe(16)
+    expect(view.getUint32(6 + 12, true)).toBe(6 + 2 * 16)
+    expect(ico.length).toBe(6 + 2 * 16 + 3 + 2)
+  })
+})
+
+describe('proposeHandles', () => {
+  const product = (id: string, title: string, handle: string, legacyHandles?: string[]) => ({
+    id,
+    title,
+    handle,
+    legacyHandles,
+  })
+
+  it('replaces stale -copy handles with the title', () => {
+    expect(
+      proposeHandles([product('1', 'Olive Mist 3PCS SET', 'sunset-rose-3pcs-set-copy')]),
+    ).toEqual([
+      {
+        id: '1',
+        title: 'Olive Mist 3PCS SET',
+        from: 'sunset-rose-3pcs-set-copy',
+        to: 'olive-mist-3pcs-set',
+      },
+    ])
+  })
+
+  it('drops emoji and non-ASCII from titles and strips the dash-separated tail cleanly', () => {
+    expect(slugForTitle('🌸 Wine Berry – Premium Solid 2PC Co-Ord Set ✨')).toBe(
+      'wine-berry-premium-solid-2pc-co-ord-set',
+    )
+  })
+
+  it('numbers products that share a title and never reuses an existing or old address', () => {
+    const changes = proposeHandles([
+      product('1', 'Sky Blossom', 'a-copy'),
+      product('2', 'Sky Blossom', 'b-copy'),
+      product('3', 'Rose', 'c-copy'),
+      product('4', 'Other', 'rose'),
+      product('5', 'Old', 'd-copy', ['olive']),
+      product('6', 'Olive', 'e-copy'),
+    ])
+
+    expect(changes.map((change) => change.to)).toEqual([
+      'sky-blossom',
+      'sky-blossom-2',
+      'rose-2',
+      'old',
+      'olive-2',
+    ])
+  })
+
+  it('leaves hand-written handles alone unless asked', () => {
+    const items = [product('1', 'Title Changed', 'my-own-handle')]
+
+    expect(proposeHandles(items)).toEqual([])
+    expect(proposeHandles(items, { onlyCopies: false })[0]?.to).toBe('title-changed')
+  })
+
+  it('keeps long titles to a readable length', () => {
+    expect(slugForTitle('word '.repeat(60)).length).toBeLessThanOrEqual(80)
+  })
+})
+
+describe('productMeta: similar products stay distinguishable', () => {
+  const lead = 'Effortless elegance meets everyday comfort. This 2-piece set features a long shirt.'
+
+  it('keeps the colour in front when products share the same wording', () => {
+    const olive = productMeta({
+      title: 'Olive — Long Shirt with Palazzo',
+      lead,
+      brand: 'Zier',
+      available: true,
+      price: 2990,
+    })
+    const grey = productMeta({
+      title: 'Charcoal Grey — Long Shirt with Palazzo',
+      lead,
+      brand: 'Zier',
+      available: true,
+      price: 2990,
+    })
+
+    expect(olive.description.startsWith('Olive — Long Shirt with Palazzo: ')).toBe(true)
+    expect(olive.description).not.toBe(grey.description)
+  })
+
+  it('does not repeat a name the description already opens with', () => {
+    const meta = productMeta({
+      title: 'Midnight Black Co-Ord Set',
+      lead: 'Midnight Black Summer Linen Co-Ord Set with Palazzo',
+      brand: 'Zier',
+      available: true,
+      price: 2990,
+    })
+
+    expect(
+      meta.description.startsWith('Midnight Black Summer Linen Co-Ord Set with Palazzo. Rs 2,990.'),
+    ).toBe(true)
   })
 })

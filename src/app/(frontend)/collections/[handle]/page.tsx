@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
+import { CollectionLinks } from '@/components/catalog/CollectionLinks/CollectionLinks'
 import { CatalogControls } from '@/components/catalog/CatalogControls/CatalogControls'
 import { EmptyState } from '@/components/catalog/EmptyState/EmptyState'
 import { Pagination } from '@/components/catalog/Pagination/Pagination'
@@ -21,7 +22,7 @@ import { collectionMeta } from '@/lib/seo/meta'
 import { buildPageMetadata } from '@/lib/seo/metadata'
 import { buildBreadcrumbJsonLd, buildCollectionPageJsonLd, jsonLdGraph } from '@/lib/seo/schema'
 import { cleanText } from '@/lib/seo/text'
-import { getCollectionByHandle } from '@/services/categories'
+import { getCollectionByHandle, getCollectionLinks } from '@/services/categories'
 import { getSiteSettings } from '@/services/globals'
 import { getCollectionProducts } from '@/services/products'
 import { defaultShareImage, siteNameOf } from '@/services/seo'
@@ -99,17 +100,23 @@ export default async function CollectionPage({ params, searchParams }: PageProps
   const isAll = collection.id === null
   const heading = isAll ? ALL_PRODUCTS_TITLE : collection.title
   const intro = isAll ? ALL_PRODUCTS_DESCRIPTION : collection.description
-  const origin = await getSiteOrigin()
+  const [origin, collectionLinks] = await Promise.all([getSiteOrigin(), getCollectionLinks()])
+  const pagePath = buildCatalogHref(basePath, { page: query.page })
 
   const schema = jsonLdGraph(
-    buildBreadcrumbJsonLd(origin, [{ name: 'Home', path: '/' }, { name: cleanText(heading) }]),
+    buildBreadcrumbJsonLd(
+      origin,
+      [{ name: 'Home', path: '/' }, { name: cleanText(heading) }],
+      pagePath,
+    ),
     isListingVariant(query) || result.products.length === 0
       ? null
       : buildCollectionPageJsonLd({
           origin,
           name: cleanText(heading),
           description: cleanText(intro ?? ''),
-          path: buildCatalogHref(basePath, { page: query.page }),
+          path: pagePath,
+          hasBreadcrumb: true,
           startPosition: (query.page - 1) * PAGE_SIZE + 1,
           items: result.products.map((product) => ({
             name: cleanText(product.title),
@@ -161,6 +168,8 @@ export default async function CollectionPage({ params, searchParams }: PageProps
           buildHref={(page) => buildCatalogHref(basePath, { ...query, page })}
         />
       </Container>
+
+      <CollectionLinks collections={collectionLinks} currentHandle={collection.handle} />
     </main>
   )
 }

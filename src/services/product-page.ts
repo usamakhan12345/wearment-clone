@@ -1,6 +1,6 @@
-import { cache } from 'react'
-
 import { getPayloadClient } from '@/lib/payload'
+
+import { cachedRead } from './cached'
 
 /**
  * Data-access layer for content shared by every product page. `overrideAccess: false` makes the
@@ -12,7 +12,7 @@ import { getPayloadClient } from '@/lib/payload'
  */
 
 /** Notices, coupons, info panels, trust badges and testimonials; `depth: 1` populates images. */
-export const getProductPageSettings = cache(async () => {
+export const getProductPageSettings = cachedRead('product-page-settings', async () => {
   const payload = await getPayloadClient()
 
   return payload.findGlobal({

@@ -1,9 +1,11 @@
 import type { GlobalConfig } from 'payload'
 
 import { isAuthenticated } from '@/access'
+import { expireCmsCacheAfterGlobalChange } from '@/hooks/revalidate-cms'
 
 export const SiteSettings: GlobalConfig = {
   slug: 'site-settings',
+  hooks: { afterChange: [expireCmsCacheAfterGlobalChange] },
   label: 'Site settings',
   access: { read: () => true, update: isAuthenticated },
   fields: [
@@ -85,6 +87,21 @@ export const SiteSettings: GlobalConfig = {
           admin: { description: 'A few sentences. Separate paragraphs with a blank line.' },
         },
         {
+          name: 'faq',
+          type: 'array',
+          label: 'Home page FAQ',
+          labels: { singular: 'Question', plural: 'Questions' },
+          admin: {
+            description:
+              'Questions shoppers ask, shown as an accordion on the home page. Only write answers that are true for the store (delivery, returns, payment). Leave empty to use the built-in questions.',
+            initCollapsed: true,
+          },
+          fields: [
+            { name: 'question', type: 'text', required: true, maxLength: 160 },
+            { name: 'answer', type: 'textarea', required: true, maxLength: 800 },
+          ],
+        },
+        {
           name: 'defaultOgImage',
           type: 'upload',
           relationTo: 'media',
@@ -118,6 +135,15 @@ export const SiteSettings: GlobalConfig = {
           type: 'text',
           label: 'Bing Webmaster verification code',
         },
+        {
+          name: 'googleAnalyticsId',
+          type: 'text',
+          label: 'Google Analytics 4 measurement ID',
+          admin: {
+            description:
+              'Looks like G-XXXXXXXXXX (Google Analytics > Admin > Data streams). Leave empty to switch Google Analytics off. Only the public live site sends data, never a local or preview address.',
+          },
+        },
       ],
     },
     {
@@ -126,7 +152,7 @@ export const SiteSettings: GlobalConfig = {
       label: 'Business details (shown to Google)',
       admin: {
         description:
-          'Optional contact and address details used in the site\'s structured data. Leave out anything you do not want public.',
+          "Optional contact and address details used in the site's structured data. Leave out anything you do not want public.",
       },
       fields: [
         { name: 'email', type: 'email', label: 'Public contact email' },

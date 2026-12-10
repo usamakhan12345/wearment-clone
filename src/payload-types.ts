@@ -332,6 +332,10 @@ export interface Product {
    * Used in the URL. Generated from "title" when left empty.
    */
   handle: string;
+  /**
+   * Earlier addresses of this product. Visitors and search engines that use one are sent to the current address (permanent redirect). Filled in by the handle clean-up script.
+   */
+  legacyHandles?: string[] | null;
   description?: {
     root: {
       type: string;
@@ -902,6 +906,7 @@ export interface TestimonialsBlockSelect<T extends boolean = true> {
 export interface ProductsSelect<T extends boolean = true> {
   title?: T;
   handle?: T;
+  legacyHandles?: T;
   description?: T;
   images?: T;
   categories?: T;
@@ -1114,6 +1119,16 @@ export interface SiteSetting {
      */
     homeIntro?: string | null;
     /**
+     * Questions shoppers ask, shown as an accordion on the home page. Only write answers that are true for the store (delivery, returns, payment). Leave empty to use the built-in questions.
+     */
+    faq?:
+      | {
+          question: string;
+          answer: string;
+          id?: string | null;
+        }[]
+      | null;
+    /**
      * Shown when the site is shared on WhatsApp, Facebook or X. Ideal size 1200 x 630. Blank uses a generated brand card.
      */
     defaultOgImage?: (string | null) | Media;
@@ -1126,6 +1141,10 @@ export interface SiteSetting {
      */
     googleVerification?: string | null;
     bingVerification?: string | null;
+    /**
+     * Looks like G-XXXXXXXXXX (Google Analytics > Admin > Data streams). Leave empty to switch Google Analytics off. Only the public live site sends data, never a local or preview address.
+     */
+    googleAnalyticsId?: string | null;
   };
   /**
    * Optional contact and address details used in the site's structured data. Leave out anything you do not want public.
@@ -1325,10 +1344,18 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         homeDescription?: T;
         homeIntroHeading?: T;
         homeIntro?: T;
+        faq?:
+          | T
+          | {
+              question?: T;
+              answer?: T;
+              id?: T;
+            };
         defaultOgImage?: T;
         alternateNames?: T;
         googleVerification?: T;
         bingVerification?: T;
+        googleAnalyticsId?: T;
       };
   business?:
     | T

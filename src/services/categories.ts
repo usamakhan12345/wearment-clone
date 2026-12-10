@@ -1,8 +1,7 @@
-import { cache } from 'react'
-
 import { getPayloadClient } from '@/lib/payload'
 import type { Category } from '@/payload-types'
 
+import { cachedHit, cachedRead } from './cached'
 import { toImageData, type ImageData } from './products'
 
 /**
@@ -33,11 +32,9 @@ const ALL_COLLECTION: CollectionData = {
   seo: null,
 }
 
-/** Resolves a collection by URL handle, or `null` when it does not exist. */
-export const getCollectionByHandle = cache(
+const findCategoryByHandle = cachedHit(
+  'category-by-handle',
   async (handle: string): Promise<CollectionData | null> => {
-    if (handle === ALL_COLLECTION_HANDLE) return ALL_COLLECTION
-
     const payload = await getPayloadClient()
 
     const { docs } = await payload.find({
@@ -63,21 +60,31 @@ export const getCollectionByHandle = cache(
   },
 )
 
+/** Resolves a collection by URL handle, or `null` when it does not exist. */
+export async function getCollectionByHandle(handle: string): Promise<CollectionData | null> {
+  if (handle === ALL_COLLECTION_HANDLE) return ALL_COLLECTION
+
+  return findCategoryByHandle(handle)
+}
+
 export type CollectionLink = { handle: string; title: string }
 
 /** Every collection's name and handle, for link lists (home page text, sitemap-style footers). */
-export const getCollectionLinks = cache(async (): Promise<CollectionLink[]> => {
-  const payload = await getPayloadClient()
+export const getCollectionLinks = cachedRead(
+  'collection-links',
+  async (): Promise<CollectionLink[]> => {
+    const payload = await getPayloadClient()
 
-  const { docs } = await payload.find({
-    collection: 'categories',
-    depth: 0,
-    limit: 0,
-    pagination: false,
-    sort: 'title',
-    select: { handle: true, title: true },
-    overrideAccess: false,
-  })
+    const { docs } = await payload.find({
+      collection: 'categories',
+      depth: 0,
+      limit: 0,
+      pagination: false,
+      sort: 'title',
+      select: { handle: true, title: true },
+      overrideAccess: false,
+    })
 
-  return docs.map((doc) => ({ handle: doc.handle, title: doc.title }))
-})
+    return docs.map((doc) => ({ handle: doc.handle, title: doc.title }))
+  },
+)

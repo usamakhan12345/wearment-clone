@@ -1,3 +1,5 @@
+import { publicPagePath } from '../../../lib/seo/page-slugs'
+
 export type ResolvedHref = {
   href: string
   /** `true` for absolute URLs (other sites, `mailto:`, `tel:`); `false` for in-app paths. */
@@ -16,7 +18,10 @@ export function resolveHref(value: string | null | undefined): ResolvedHref | nu
 
   if (!href) return null
   // `//host/path` is protocol-relative, i.e. another site, so only a single leading slash is internal.
-  if (href.startsWith('/') && !href.startsWith('//')) return { href, external: false }
+  // Links to import-style page addresses are shown with the clean address (see page-slugs.ts).
+  if (href.startsWith('/') && !href.startsWith('//')) {
+    return { href: publicPagePath(href), external: false }
+  }
   if (EXTERNAL_PATTERN.test(href)) return { href, external: true }
 
   return null

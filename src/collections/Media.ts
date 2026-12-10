@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { isAuthenticated } from '@/access'
+import { expireCmsCacheAfterChange, expireCmsCacheAfterDelete } from '@/hooks/revalidate-cms'
 
 /**
  * Files are not kept on disk: the cloud-storage plugin in payload.config.ts stores them in
@@ -12,6 +13,7 @@ import { isAuthenticated } from '@/access'
  */
 export const Media: CollectionConfig = {
   slug: 'media',
+  hooks: { afterChange: [expireCmsCacheAfterChange], afterDelete: [expireCmsCacheAfterDelete] },
   access: {
     read: () => true,
     create: isAuthenticated,

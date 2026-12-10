@@ -2,6 +2,8 @@ import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import type { CSSProperties, ReactNode } from 'react'
 
+import { GoogleAnalytics } from '@/components/analytics/GoogleAnalytics'
+import { WhatsAppClickTracker } from '@/components/analytics/WhatsAppClickTracker'
 import { AnnouncementBar } from '@/components/layout/AnnouncementBar/AnnouncementBar'
 import { ScrollTopButton } from '@/components/layout/ScrollTopButton/ScrollTopButton'
 import { SiteFooter } from '@/components/layout/SiteFooter/SiteFooter'
@@ -44,6 +46,15 @@ export async function generateMetadata(): Promise<Metadata> {
     creator: siteName,
     publisher: siteName,
     formatDetection: { telephone: false, email: false, address: false },
+    // The SVG icon comes from app/icon.svg; these add the PNG and ICO forms that Google, Safari and
+    // phones use (drawn from the same mark by the /icons and /favicon.ico routes).
+    icons: {
+      icon: [
+        { url: '/favicon.ico', sizes: '48x48' },
+        { url: '/icons/192', sizes: '192x192', type: 'image/png' },
+      ],
+      apple: [{ url: '/icons/180', sizes: '180x180', type: 'image/png' }],
+    },
     // Never let a development or preview host into search results (robots.txt blocks it too).
     robots: indexable
       ? {
@@ -91,7 +102,7 @@ export default async function FrontendLayout({ children }: { children: ReactNode
 
   return (
     <html
-      lang="en"
+      lang="en-PK"
       className={fontVariables}
       data-theme={theme.key}
       // The CMS theme becomes CSS variables on the root; see src/lib/theme.ts and base/_root.scss.
@@ -110,6 +121,9 @@ export default async function FrontendLayout({ children }: { children: ReactNode
         <ScrollTopButton />
         {/* Vercel Web Analytics: page views and visitors. Only the public site, not the admin panel; it reports nothing outside a Vercel deployment. */}
         <Analytics />
+        {/* Google Analytics 4: off until a measurement ID is saved in Site settings > SEO. */}
+        <GoogleAnalytics />
+        <WhatsAppClickTracker />
       </body>
     </html>
   )

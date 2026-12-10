@@ -3,7 +3,13 @@ import { cache } from 'react'
 import { SEO_ALTERNATE_NAMES } from '@/lib/seo/defaults'
 import { getPayloadClient } from '@/lib/payload'
 import type { ShareImage } from '@/lib/seo/metadata'
-import { jsonLdGraph, buildOrganizationJsonLd, buildWebSiteJsonLd } from '@/lib/seo/schema'
+import {
+  jsonLdGraph,
+  buildOrganizationJsonLd,
+  buildWebPageJsonLd,
+  buildWebSiteJsonLd,
+} from '@/lib/seo/schema'
+import { mergeSocialLinks } from '@/lib/seo/social'
 import type { SitemapSource } from '@/lib/seo/sitemap'
 import type { Media, SiteSetting } from '@/payload-types'
 import { siteConfig } from '@/config/site'
@@ -28,7 +34,7 @@ export const getSitemapSource = cache(async (): Promise<SitemapSource> => {
       depth: 0,
       limit: 0,
       pagination: false,
-      select: { handle: true, updatedAt: true },
+      select: { handle: true, updatedAt: true, seo: { noIndex: true } },
       overrideAccess: false,
     }),
     payload.find({
@@ -36,7 +42,7 @@ export const getSitemapSource = cache(async (): Promise<SitemapSource> => {
       depth: 0,
       limit: 0,
       pagination: false,
-      select: { slug: true, updatedAt: true },
+      select: { slug: true, updatedAt: true, seo: { noIndex: true } },
       overrideAccess: false,
     }),
   ])
@@ -49,7 +55,7 @@ export const getSitemapSource = cache(async (): Promise<SitemapSource> => {
       limit: BATCH,
       page,
       sort: '-updatedAt',
-      select: { handle: true, updatedAt: true, images: true },
+      select: { handle: true, updatedAt: true, images: true, seo: { noIndex: true } },
       // Only the file address of each photo is needed, not the whole media document. The address
       // is computed from the file name, so the name has to be selected too or `url` comes back null.
       populate: { media: { url: true, filename: true } },
@@ -60,6 +66,7 @@ export const getSitemapSource = cache(async (): Promise<SitemapSource> => {
       products.push({
         handle: product.handle,
         updatedAt: product.updatedAt,
+        noIndex: product.seo?.noIndex === true,
         images: (product.images ?? []).flatMap((image: MediaRef) =>
           typeof image === 'object' && image?.url ? [image.url] : [],
         ),
@@ -71,9 +78,17 @@ export const getSitemapSource = cache(async (): Promise<SitemapSource> => {
 
   return {
     homeUpdatedAt: pages.docs.find((doc) => doc.slug === 'home')?.updatedAt ?? null,
-    collections: collections.docs.map((doc) => ({ handle: doc.handle, updatedAt: doc.updatedAt })),
+    collections: collections.docs.map((doc) => ({
+      handle: doc.handle,
+      updatedAt: doc.updatedAt,
+      noIndex: doc.seo?.noIndex === true,
+    })),
     products,
-    pages: pages.docs.map((doc) => ({ slug: doc.slug, updatedAt: doc.updatedAt })),
+    pages: pages.docs.map((doc) => ({
+      slug: doc.slug,
+      updatedAt: doc.updatedAt,
+      noIndex: doc.seo?.noIndex === true,
+    })),
   }
 })
 
@@ -82,25 +97,39 @@ export function siteNameOf(settings: Pick<SiteSetting, 'siteName'>): string {
   return settings.siteName?.trim() || siteConfig.name
 }
 
-/** Organization + WebSite structured data, shown on the home page. */
-export function buildSiteSchema(origin: string, settings: SiteSetting) {
+/** Organization, WebSite and the home page's own WebPage node, shown on the home page. */
+export function buildSiteSchema(
+  origin: string,
+  settings: SiteSetting,
+  home?: { title: string; description: string },
+) {
   const name = siteNameOf(settings)
   const alternateNames = [...(settings.seo?.alternateNames ?? []), ...SEO_ALTERNATE_NAMES]
   const logo = toImageData(settings.logo, 'original')
   const business = settings.business
+  const social = mergeSocialLinks(settings.social)
 
   return jsonLdGraph(
     buildOrganizationJsonLd({
       origin,
       name,
       alternateNames,
+      slogan: settings.tagline,
       logoUrl: logo ? new URL(logo.url, origin).toString() : null,
-      sameAs: [settings.social?.instagram, settings.social?.facebook, settings.social?.tiktok],
+      sameAs: [social.instagram, social.facebook, social.tiktok],
       telephone: settings.whatsapp?.number,
       email: business?.email,
       address: business,
     }),
     buildWebSiteJsonLd({ origin, name, alternateNames }),
+    home
+      ? buildWebPageJsonLd({
+          origin,
+          path: '/',
+          name: home.title,
+          description: home.description,
+        })
+      : null,
   )
 }
 

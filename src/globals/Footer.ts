@@ -2,9 +2,11 @@ import type { GlobalConfig } from 'payload'
 
 import { isAuthenticated } from '@/access'
 import { navLinksField } from '@/fields/navLinks'
+import { expireCmsCacheAfterGlobalChange } from '@/hooks/revalidate-cms'
 
 export const Footer: GlobalConfig = {
   slug: 'footer',
+  hooks: { afterChange: [expireCmsCacheAfterGlobalChange] },
   access: { read: () => true, update: isAuthenticated },
   fields: [
     {

@@ -4,6 +4,7 @@ import type { CSSProperties, ComponentType } from 'react'
 
 import { Container } from '@/components/ui/Container/Container'
 import { cx } from '@/lib/cx'
+import { mergeSocialLinks } from '@/lib/seo/social'
 import { getFooter, getSiteSettings } from '@/services/globals'
 import { toImageData } from '@/services/products'
 
@@ -52,8 +53,9 @@ export async function SiteFooter() {
       : []
   })
 
+  const social = { ...settings.social, ...mergeSocialLinks(settings.social) }
   const socials = SOCIAL_LINKS.flatMap(({ key, label, Icon }) => {
-    const resolved = resolveHref(settings.social?.[key])
+    const resolved = resolveHref(social[key])
 
     return resolved?.external ? [{ key, label, Icon, href: resolved.href }] : []
   })

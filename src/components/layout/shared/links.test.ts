@@ -62,3 +62,13 @@ describe('buildWhatsAppUrl', () => {
     expect(buildWhatsAppUrl('923001234567', '  ')).toBe('https://wa.me/923001234567')
   })
 })
+
+describe('resolveHref: clean page addresses', () => {
+  it('shows CMS links to import-style page slugs with the clean address', () => {
+    expect(resolveHref('/pages/faqs-page-mar-19-11-21-25')).toEqual({
+      href: '/pages/faqs',
+      external: false,
+    })
+    expect(resolveHref('/pages/contact')?.href).toBe('/pages/contact')
+  })
+})
