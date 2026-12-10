@@ -16,6 +16,7 @@ import {
   type OptionData,
   type VariantData,
 } from '@/lib/catalog/variants'
+import { trackEvent } from '@/lib/analytics'
 import { buildWhatsappUrl } from '@/lib/catalog/whatsapp'
 import { CART_MAX_QUANTITY, type CartImage } from '@/lib/cart'
 import { formatPrice } from '@/lib/format'
@@ -108,7 +109,21 @@ export function ProductPurchase({ options, variants, sizeHelp, order }: ProductP
     )
 
     setCartStatus(added ? 'added' : 'full')
-    if (added) openCart()
+    if (added) {
+      trackEvent('add_to_cart', {
+        currency: 'PKR',
+        value: exactVariant.price * quantity,
+        items: [
+          {
+            item_id: order.productId,
+            item_name: order.productTitle,
+            price: exactVariant.price,
+            quantity,
+          },
+        ],
+      })
+      openCart()
+    }
   }
 
   // The "Added" confirmation on the button fades back to the normal label.

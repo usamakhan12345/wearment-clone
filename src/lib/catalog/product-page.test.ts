@@ -99,6 +99,49 @@ describe('buildProductJsonLd', () => {
       'offers',
     )
   })
+
+  it('describes sizes as a product group whose variants carry their own stock', () => {
+    const data = buildProductJsonLd({
+      name: 'Rose Set',
+      url: 'https://shop.test/products/rose-set',
+      groupId: 'rose-set',
+      price: 2990,
+      available: true,
+      variants: [
+        { title: 'S', size: 'S', price: 2990, available: true },
+        { title: 'M', size: 'M', price: 2990, available: false },
+      ],
+    })
+
+    expect(data['@type']).toBe('ProductGroup')
+    expect(data.productGroupID).toBe('rose-set')
+    expect(data.variesBy).toEqual(['https://schema.org/size'])
+    expect(data).not.toHaveProperty('offers')
+
+    const variants = data.hasVariant as Array<Record<string, unknown>>
+    expect(variants).toHaveLength(2)
+    expect(variants[0]).toMatchObject({ name: 'Rose Set - S', size: 'S' })
+    expect(variants[1]?.offers).toMatchObject({ availability: 'https://schema.org/OutOfStock' })
+  })
+
+  it('stays a plain product for a single variant and adds the return policy when given', () => {
+    const data = buildProductJsonLd({
+      name: 'Rose Set',
+      price: 100,
+      available: true,
+      variants: [{ title: 'Default', price: 100, available: true }],
+      returnPolicy: { days: 7, country: 'PK', url: 'https://shop.test/pages/returns' },
+    })
+
+    expect(data['@type']).toBe('Product')
+    expect(data.offers).toMatchObject({
+      hasMerchantReturnPolicy: {
+        '@type': 'MerchantReturnPolicy',
+        merchantReturnDays: 7,
+        applicableCountry: 'PK',
+      },
+    })
+  })
 })
 
 describe('serializeJsonLd', () => {

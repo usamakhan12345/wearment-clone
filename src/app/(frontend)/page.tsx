@@ -4,8 +4,14 @@ import Link from 'next/link'
 import { HOME_PAGE_SLUG } from '@/collections/Pages'
 import { RenderBlocks } from '@/components/blocks/RenderBlocks'
 import { JsonLd } from '@/components/catalog/JsonLd/JsonLd'
+import { FaqSection } from '@/components/content/FaqSection/FaqSection'
 import { SeoIntro } from '@/components/content/SeoIntro/SeoIntro'
-import { HOME_INTRO_BODY, HOME_INTRO_HEADING, HOME_TITLE_TAIL } from '@/lib/seo/defaults'
+import {
+  DEFAULT_FAQ,
+  HOME_INTRO_BODY,
+  HOME_INTRO_HEADING,
+  HOME_TITLE_TAIL,
+} from '@/lib/seo/defaults'
 import { homeMeta } from '@/lib/seo/meta'
 import { buildPageMetadata } from '@/lib/seo/metadata'
 import { getCollectionLinks } from '@/services/categories'
@@ -56,10 +62,16 @@ export default async function HomePage() {
   }
 
   const siteName = siteNameOf(settings)
+  const meta = homeMeta({ siteName, seo: settings.seo })
+  const editorFaq = (settings.seo?.faq ?? []).flatMap((item) =>
+    item.question?.trim() && item.answer?.trim()
+      ? [{ question: item.question.trim(), answer: item.answer.trim() }]
+      : [],
+  )
 
   return (
     <main>
-      <JsonLd data={buildSiteSchema(origin, settings)} />
+      <JsonLd data={buildSiteSchema(origin, settings, meta)} />
       {/* The design has no title block, but the page still needs a level-one heading for assistive tech and search. */}
       <h1 className={styles.srOnly}>{`${siteName}: ${HOME_TITLE_TAIL}`}</h1>
       <RenderBlocks blocks={page.layout} />
@@ -68,6 +80,7 @@ export default async function HomePage() {
         body={settings.seo?.homeIntro?.trim() || HOME_INTRO_BODY}
         collections={collections}
       />
+      <FaqSection items={editorFaq.length > 0 ? editorFaq : DEFAULT_FAQ} />
     </main>
   )
 }

@@ -2,12 +2,20 @@ import type { MetadataRoute } from 'next'
 
 import { toAbsoluteUrl } from '../catalog/origin'
 
+import { publicPageSlug } from './page-slugs'
+
 export type SitemapSource = {
   /** `updatedAt` of the home page document. */
   homeUpdatedAt?: string | null
-  collections: Array<{ handle: string; updatedAt?: string | null }>
-  products: Array<{ handle: string; updatedAt?: string | null; images?: string[] }>
-  pages: Array<{ slug: string; updatedAt?: string | null }>
+  /** `noIndex` marks documents the editor hid from search engines; they are left out of the sitemap. */
+  collections: Array<{ handle: string; updatedAt?: string | null; noIndex?: boolean }>
+  products: Array<{
+    handle: string
+    updatedAt?: string | null
+    images?: string[]
+    noIndex?: boolean
+  }>
+  pages: Array<{ slug: string; updatedAt?: string | null; noIndex?: boolean }>
 }
 
 /** Slug of the CMS page that is the home page (served at `/`, so not listed twice). */
@@ -42,7 +50,9 @@ export function buildSitemap(origin: string, source: SitemapSource): MetadataRou
     entries.push({
       url,
       ...(lastModified ? { lastModified } : {}),
-      ...(images && images.length > 0 ? { images: images.map((src) => toAbsoluteUrl(origin, src)) } : {}),
+      ...(images && images.length > 0
+        ? { images: images.map((src) => toAbsoluteUrl(origin, src)) }
+        : {}),
     })
   }
 
@@ -52,11 +62,12 @@ export function buildSitemap(origin: string, source: SitemapSource): MetadataRou
   add(`/collections/${ALL_HANDLE}`, latestProduct)
 
   for (const collection of source.collections) {
-    if (collection.handle === ALL_HANDLE) continue
+    if (collection.handle === ALL_HANDLE || collection.noIndex) continue
     add(`/collections/${encodeURIComponent(collection.handle)}`, toDate(collection.updatedAt))
   }
 
   for (const product of source.products) {
+    if (product.noIndex) continue
     add(
       `/products/${encodeURIComponent(product.handle)}`,
       toDate(product.updatedAt),
@@ -65,8 +76,8 @@ export function buildSitemap(origin: string, source: SitemapSource): MetadataRou
   }
 
   for (const page of source.pages) {
-    if (page.slug === HOME_SLUG) continue
-    add(`/pages/${encodeURIComponent(page.slug)}`, toDate(page.updatedAt))
+    if (page.slug === HOME_SLUG || page.noIndex) continue
+    add(`/pages/${encodeURIComponent(publicPageSlug(page.slug))}`, toDate(page.updatedAt))
   }
 
   return entries

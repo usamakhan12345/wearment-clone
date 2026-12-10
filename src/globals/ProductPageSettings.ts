@@ -1,10 +1,12 @@
 import type { GlobalConfig } from 'payload'
 
 import { isAuthenticated } from '@/access'
+import { expireCmsCacheAfterGlobalChange } from '@/hooks/revalidate-cms'
 
 /** Content shared by every product page: notices, coupons, info panels and trust badges. */
 export const ProductPageSettings: GlobalConfig = {
   slug: 'product-page-settings',
+  hooks: { afterChange: [expireCmsCacheAfterGlobalChange] },
   label: 'Product page settings',
   access: { read: () => true, update: isAuthenticated },
   fields: [

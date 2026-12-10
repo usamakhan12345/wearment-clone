@@ -22,6 +22,10 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     lang: SEO_LOCALE.replace('_', '-'),
     background_color: theme.colors.background,
     theme_color: themeBrowserColor(theme),
-    icons: [{ src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }],
+    icons: [
+      { src: '/icons/192', sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: '/icons/512', sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+    ],
   }
 }

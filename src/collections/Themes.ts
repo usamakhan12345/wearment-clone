@@ -9,6 +9,7 @@ import {
   isHexColor,
   type ThemeColorKey,
 } from '@/lib/theme'
+import { expireCmsCacheAfterChange, expireCmsCacheAfterDelete } from '@/hooks/revalidate-cms'
 
 function colorField(key: ThemeColorKey): TextField {
   return {
@@ -39,6 +40,7 @@ const colorRow = (...keys: ThemeColorKey[]): Field => ({
  */
 export const Themes: CollectionConfig = {
   slug: 'themes',
+  hooks: { afterChange: [expireCmsCacheAfterChange], afterDelete: [expireCmsCacheAfterDelete] },
   labels: { singular: 'Theme', plural: 'Themes' },
   admin: {
     useAsTitle: 'name',

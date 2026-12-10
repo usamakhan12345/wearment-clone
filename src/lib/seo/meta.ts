@@ -15,6 +15,29 @@ export type SeoOverride =
 
 export type Meta = { title: string; description: string }
 
+const wordsOf = (text: string) => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []
+
+/**
+ * True when the text already names the product: it contains the whole name, or it opens with the
+ * name's first words (a rewording such as "Midnight Black Summer Linen Co-Ord Set" for the title
+ * "Midnight Black Co-Ord Set"). Sharing only generic words ("Long Shirt with Palazzo") is not enough,
+ * because the colour or design word is what tells two similar products apart.
+ */
+function mentionsName(text: string, name: string): boolean {
+  const nameWords = wordsOf(name)
+  if (nameWords.length === 0) return true
+
+  const textWords = wordsOf(text)
+  const opening = Math.min(2, nameWords.length)
+  const opensWithName =
+    textWords.slice(0, opening).join(' ') === nameWords.slice(0, opening).join(' ')
+
+  return opensWithName || ` ${textWords.join(' ')} `.includes(` ${nameWords.join(' ')} `)
+}
+
+/** Adds a full stop when a sentence has no closing punctuation, so what follows reads cleanly. */
+const endSentence = (text: string) => (/[.!?…]$/.test(text) ? text : `${text}.`)
+
 const shortPrice = (amount: number) => `Rs ${Math.round(amount).toLocaleString('en-PK')}`
 
 type ProductMetaInput = {
@@ -34,7 +57,14 @@ export function productMeta(input: ProductMetaInput): Meta {
 
   if (custom) return { title, description: clampDescription(custom) }
 
-  const head = input.lead || `${cleanText(input.title)} from ${input.brand}.`
+  // Many products share a generic opening line, so the name leads the snippet unless the line
+  // already says it. That keeps every product's description unique.
+  const name = cleanText(input.title)
+  const head = input.lead
+    ? mentionsName(input.lead, name)
+      ? endSentence(input.lead)
+      : `${name}: ${endSentence(input.lead)}`
+    : `${name} from ${input.brand}.`
   const tail = [
     typeof input.price === 'number' && input.price > 0 ? `${shortPrice(input.price)}.` : '',
     input.available ? 'Order online or on WhatsApp.' : 'Currently sold out.',

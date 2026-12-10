@@ -4,6 +4,7 @@ import { isAuthenticated, isAuthenticatedOrPublished } from '@/access'
 import { handleField } from '@/fields/handle'
 import { seoField } from '@/fields/seo'
 import { deriveProductPricing, type PricedVariant } from '@/lib/product-pricing'
+import { expireCmsCacheAfterChange, expireCmsCacheAfterDelete } from '@/hooks/revalidate-cms'
 
 /**
  * Keeps the listing/sort/filter fields (`price`, `compareAtPrice`, `available`) in sync with the
@@ -28,10 +29,26 @@ export const Products: CollectionConfig = {
     delete: isAuthenticated,
   },
   versions: { drafts: true },
-  hooks: { beforeChange: [syncPricingFromVariants] },
+  hooks: {
+    beforeChange: [syncPricingFromVariants],
+    afterChange: [expireCmsCacheAfterChange],
+    afterDelete: [expireCmsCacheAfterDelete],
+  },
   fields: [
     { name: 'title', type: 'text', required: true },
     handleField(),
+    {
+      name: 'legacyHandles',
+      type: 'text',
+      hasMany: true,
+      // No index: it is only read for addresses that do not exist (a 404 about to become a redirect).
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+        description:
+          'Earlier addresses of this product. Visitors and search engines that use one are sent to the current address (permanent redirect). Filled in by the handle clean-up script.',
+      },
+    },
     { name: 'description', type: 'richText' },
     {
       name: 'images',

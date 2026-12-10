@@ -11,6 +11,9 @@ import {
 } from '@/lib/catalog/query'
 import { buildProductWhere, toPayloadSort } from '@/lib/catalog/where'
 import { getPayloadClient } from '@/lib/payload'
+import { cleanAlt } from '@/lib/seo/text'
+
+import { cachedHit, cachedRead } from './cached'
 
 /**
  * Data-access layer for products. All queries pass `overrideAccess: false` so the Local API
@@ -52,7 +55,9 @@ export function toImageData(
 
   return {
     url: source.url ?? media.url,
-    alt: media.alt,
+    // Stored alt text sometimes carries hashtags and emoji from social captions; callers fall back
+    // to the product or page title when nothing readable is left.
+    alt: cleanAlt(media.alt),
     width: source.width ?? null,
     height: source.height ?? null,
   }
@@ -72,23 +77,26 @@ export function toProductCardData(product: Product): ProductCardData {
 }
 
 /** Newest products first; `depth: 1` populates the images the cards need. */
-export const getProductsByCollection = cache(async (collectionId: string, limit: number) => {
-  const payload = await getPayloadClient()
+export const getProductsByCollection = cachedRead(
+  'products-by-collection',
+  async (collectionId: string, limit: number) => {
+    const payload = await getPayloadClient()
 
-  const { docs } = await payload.find({
-    collection: 'products',
-    depth: 1,
-    limit,
-    sort: '-createdAt',
-    where: { categories: { equals: collectionId } },
-    overrideAccess: false,
-  })
+    const { docs } = await payload.find({
+      collection: 'products',
+      depth: 1,
+      limit,
+      sort: '-createdAt',
+      where: { categories: { equals: collectionId } },
+      overrideAccess: false,
+    })
 
-  return docs.map(toProductCardData)
-})
+    return docs.map(toProductCardData)
+  },
+)
 
 /** Returns the requested products in the same order as `ids`, skipping any that are not visible. */
-export const getProductsByIds = cache(async (ids: string[]) => {
+export const getProductsByIds = cachedRead('products-by-ids', async (ids: string[]) => {
   if (ids.length === 0) return []
 
   const payload = await getPayloadClient()
@@ -155,6 +163,24 @@ export type CollectionProductsQuery = Partial<Omit<CatalogQuery, 'sort'>> & {
  * Filtered, sorted, paginated products of a collection. Inputs must already be validated (see
  * `parseCatalogSearchParams`); the page size is capped so a caller cannot request unbounded lists.
  */
+/**
+ * The plain listing (default order, no filters) of one collection page. Cached, but only pages that
+ * exist, so a made-up page number in the URL cannot add cache entries.
+ */
+const findPlainListingPage = cachedHit(
+  'listing-page',
+  async (collectionId: string | null, page: number): Promise<ProductPage | null> => {
+    const result = await findProductPage(
+      buildProductWhere({ collectionId, availability: null, priceMin: null, priceMax: null }),
+      DEFAULT_SORT,
+      page,
+      PAGE_SIZE,
+    )
+
+    return result.products.length > 0 ? result : null
+  },
+)
+
 export async function getCollectionProducts({
   collectionId,
   sort = DEFAULT_SORT,
@@ -164,6 +190,18 @@ export async function getCollectionProducts({
   priceMax = null,
   pageSize = PAGE_SIZE,
 }: CollectionProductsQuery): Promise<ProductPage> {
+  const isPlain =
+    sort === DEFAULT_SORT &&
+    availability === null &&
+    priceMin === null &&
+    priceMax === null &&
+    pageSize === PAGE_SIZE
+
+  if (isPlain) {
+    const cached = await findPlainListingPage(collectionId, Math.max(page, 1))
+    if (cached) return cached
+  }
+
   const where = buildProductWhere({ collectionId, availability, priceMin, priceMax })
 
   return findProductPage(
@@ -184,7 +222,7 @@ export async function searchProducts(query: string, page = 1): Promise<ProductPa
 }
 
 /** Full product document for the product page; `depth: 2` populates images and categories. */
-export const getProductByHandle = cache(async (handle: string) => {
+export const getProductByHandle = cachedHit('product-by-handle', async (handle: string) => {
   const payload = await getPayloadClient()
 
   const { docs } = await payload.find({
@@ -199,24 +237,51 @@ export const getProductByHandle = cache(async (handle: string) => {
   return docs[0] ?? null
 })
 
+/**
+ * Current handle of the product that used to live at `handle`, or `null`. Lets an old product
+ * address redirect to the renamed one instead of becoming a 404.
+ */
+export const getCurrentHandleForLegacy = cache(async (handle: string): Promise<string | null> => {
+  const payload = await getPayloadClient()
+
+  const { docs } = await payload.find({
+    collection: 'products',
+    depth: 0,
+    limit: 1,
+    pagination: false,
+    select: { handle: true },
+    where: { legacyHandles: { equals: handle } },
+    overrideAccess: false,
+  })
+
+  return docs[0]?.handle ?? null
+})
+
+const findRelatedProducts = cachedRead(
+  'related-products',
+  async (categoryId: string, productId: string, limit: number) => {
+    const payload = await getPayloadClient()
+
+    const { docs } = await payload.find({
+      collection: 'products',
+      depth: 1,
+      limit,
+      pagination: false,
+      sort: '-createdAt',
+      where: { and: [{ categories: { equals: categoryId } }, { id: { not_equals: productId } }] },
+      overrideAccess: false,
+    })
+
+    return docs.map(toProductCardData)
+  },
+)
+
 /** Newest products from the product's first collection, excluding the product itself. */
-export const getRelatedProducts = cache(async (product: Product, limit = 4) => {
+export async function getRelatedProducts(product: Product, limit = 4) {
   const first = product.categories?.[0]
   const categoryId = typeof first === 'string' ? first : first?.id
 
   if (!categoryId) return []
 
-  const payload = await getPayloadClient()
-
-  const { docs } = await payload.find({
-    collection: 'products',
-    depth: 1,
-    limit,
-    pagination: false,
-    sort: '-createdAt',
-    where: { and: [{ categories: { equals: categoryId } }, { id: { not_equals: product.id } }] },
-    overrideAccess: false,
-  })
-
-  return docs.map(toProductCardData)
-})
+  return findRelatedProducts(categoryId, product.id, limit)
+}

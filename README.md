@@ -28,7 +28,7 @@ npm run dev
 - Admin panel: http://localhost:3000/admin (the first visit asks you to create the initial admin user)
 - REST API: http://localhost:3000/api, GraphQL: http://localhost:3000/api/graphql
 
-Set `SITE_URL` (e.g. `https://shop.example.com`) in production: canonical links, the sitemap, robots.txt and structured data are built from it. Without it the site uses the address of each request, and a localhost address is blocked from search engines. See "SEO" in CLAUDE.md.
+Set `SITE_URL` (e.g. `https://shop.example.com`) in production: canonical links, the sitemap, robots.txt and structured data are built from it. Without it the site uses the address of each request, and a localhost address is blocked from search engines. See "SEO" in CLAUDE.md, `SEO-REPORT.md` (audit, changes, roadmap) and `docs/seo-playbook.md` (Search Console, Analytics, keywords, backlinks). After a production build, `npm run seo:audit` crawls the running site and checks titles, canonicals, structured data, alt text and links.
 
 ### Loading the store content
 

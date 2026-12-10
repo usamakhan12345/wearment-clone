@@ -15,6 +15,26 @@ export function clampDescription(text: string, max = DESCRIPTION_MAX): string {
   return truncateText(cleanText(text), max)
 }
 
+/** `#hashtag` words, left over from social-media captions that were reused as image text. */
+const HASHTAG = /(^|\s)#[\p{L}\p{N}_]+/gu
+
+/** Longest alt text screen readers and image search handle well. */
+const ALT_MAX = 125
+
+/**
+ * Alternative text for an image: the stored text without hashtags, emoji and extra spaces, short
+ * enough to read aloud. Returns an empty string when nothing readable is left, so callers can fall
+ * back to the product or page title.
+ */
+export function cleanAlt(text: string | null | undefined): string {
+  const readable = cleanText((text ?? '').replace(HASHTAG, ' ')).replace(/^[\s,;:–—-]+/, '')
+
+  return truncateText(readable, ALT_MAX)
+}
+
+/** Field labels some descriptions start with ("Short Description: ..."), which are not content. */
+const LABEL_PREFIX = /^(?:short\s+|product\s+)?description\s*[:\-–—]\s*/i
+
 /**
  * First real paragraph of a rich-text document (at least `minLength` characters once cleaned):
  * product descriptions open with a good sentence and then a "Key Features" list, so the first
@@ -24,7 +44,7 @@ export function leadParagraph(data: unknown, minLength = 40): string {
   for (const block of lexicalBlocks(data)) {
     if (block.type !== 'paragraph') continue
 
-    const text = cleanText(block.text)
+    const text = cleanText(block.text).replace(LABEL_PREFIX, '')
     if (text.length >= minLength) return text
   }
 

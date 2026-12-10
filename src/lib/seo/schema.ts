@@ -43,6 +43,8 @@ type OrganizationInput = {
   origin: string
   name: string
   alternateNames?: readonly string[]
+  /** Short brand line, e.g. "Be rare. Be Zier." */
+  slogan?: string | null
   logoUrl?: string | null
   sameAs?: Array<string | null | undefined>
   telephone?: string | null
@@ -53,11 +55,16 @@ type OrganizationInput = {
 export function buildOrganizationJsonLd(input: OrganizationInput): JsonLdNode {
   const node: JsonLdNode = {
     '@context': CONTEXT,
-    '@type': 'Organization',
+    // An online shop: `OnlineStore` is the schema.org type for it and extends Organization.
+    '@type': ['Organization', 'OnlineStore'],
     '@id': `${input.origin}/#organization`,
     name: input.name,
     url: input.origin,
+    areaServed: { '@type': 'Country', name: 'Pakistan' },
   }
+
+  const slogan = input.slogan?.trim()
+  if (slogan) node.slogan = slogan
 
   const alternates = [...new Set(input.alternateNames ?? [])].filter(
     (name) => name.trim() && name.trim().toLowerCase() !== input.name.trim().toLowerCase(),
@@ -132,10 +139,16 @@ export function buildWebSiteJsonLd(input: WebSiteInput): JsonLdNode {
 
 type Crumb = { name: string; path?: string }
 
-export function buildBreadcrumbJsonLd(origin: string, crumbs: Crumb[]): JsonLdNode {
+/** `pagePath` gives the list an `@id` (`<page>#breadcrumb`) that the page's WebPage node can reference. */
+export function buildBreadcrumbJsonLd(
+  origin: string,
+  crumbs: Crumb[],
+  pagePath?: string,
+): JsonLdNode {
   return {
     '@context': CONTEXT,
     '@type': 'BreadcrumbList',
+    ...(pagePath ? { '@id': `${toAbsoluteUrl(origin, pagePath)}#breadcrumb` } : {}),
     itemListElement: crumbs.map((crumb, index) => ({
       '@type': 'ListItem',
       position: index + 1,
@@ -176,6 +189,8 @@ type CollectionPageInput = {
   path: string
   items: ListItemInput[]
   startPosition?: number
+  /** The page has a BreadcrumbList node whose `pagePath` is this page's path. */
+  hasBreadcrumb?: boolean
 }
 
 export function buildCollectionPageJsonLd(input: CollectionPageInput): JsonLdNode {
@@ -194,7 +209,61 @@ export function buildCollectionPageJsonLd(input: CollectionPageInput): JsonLdNod
     url,
     name: input.name,
     ...(input.description ? { description: input.description } : {}),
+    inLanguage: 'en-PK',
     isPartOf: { '@id': `${input.origin}/#website` },
+    about: { '@id': `${input.origin}/#organization` },
+    ...(input.hasBreadcrumb ? { breadcrumb: { '@id': `${url}#breadcrumb` } } : {}),
     mainEntity: list,
   }
+}
+
+export type WebPageType = 'WebPage' | 'AboutPage' | 'ContactPage' | 'CollectionPage' | 'ProfilePage'
+
+type WebPageInput = {
+  origin: string
+  path: string
+  name: string
+  description?: string | null
+  type?: WebPageType
+  /** Absolute URL of the page's main picture. */
+  imageUrl?: string | null
+  /** The page has a BreadcrumbList node with this path as its `pagePath`. */
+  hasBreadcrumb?: boolean
+  /** The page's main subject, e.g. a product node's `@id`. */
+  mainEntityId?: string | null
+  inLanguage?: string
+  modifiedAt?: string | null
+}
+
+/** A page of the site, tied to the WebSite and the brand so search engines see one entity. */
+export function buildWebPageJsonLd(input: WebPageInput): JsonLdNode {
+  const url = toAbsoluteUrl(input.origin, input.path)
+
+  return {
+    '@context': CONTEXT,
+    '@type': input.type ?? 'WebPage',
+    '@id': `${url}#webpage`,
+    url,
+    name: input.name,
+    ...(input.description ? { description: input.description } : {}),
+    inLanguage: input.inLanguage ?? 'en-PK',
+    isPartOf: { '@id': `${input.origin}/#website` },
+    about: { '@id': `${input.origin}/#organization` },
+    ...(input.imageUrl
+      ? { primaryImageOfPage: { '@type': 'ImageObject', url: input.imageUrl } }
+      : {}),
+    ...(input.hasBreadcrumb ? { breadcrumb: { '@id': `${url}#breadcrumb` } } : {}),
+    ...(input.mainEntityId ? { mainEntity: { '@id': input.mainEntityId } } : {}),
+    ...(input.modifiedAt ? { dateModified: input.modifiedAt } : {}),
+  }
+}
+
+/** Which kind of page a CMS text page is, judged by its title or address. */
+export function pageTypeFor(slug: string, title: string): WebPageType {
+  const text = `${slug} ${title}`.toLowerCase()
+
+  if (/\bcontact\b/.test(text)) return 'ContactPage'
+  if (/\babout\b/.test(text)) return 'AboutPage'
+
+  return 'WebPage'
 }

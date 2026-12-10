@@ -4,12 +4,14 @@ import { isAuthenticated, isAuthenticatedOrPublished } from '@/access'
 import { pageBlocks } from '@/blocks'
 import { handleField } from '@/fields/handle'
 import { seoField } from '@/fields/seo'
+import { expireCmsCacheAfterChange, expireCmsCacheAfterDelete } from '@/hooks/revalidate-cms'
 
 /** Slug of the page rendered at `/`. */
 export const HOME_PAGE_SLUG = 'home'
 
 export const Pages: CollectionConfig = {
   slug: 'pages',
+  hooks: { afterChange: [expireCmsCacheAfterChange], afterDelete: [expireCmsCacheAfterDelete] },
   admin: {
     useAsTitle: 'title',
     defaultColumns: ['title', 'slug', '_status', 'updatedAt'],
