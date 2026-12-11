@@ -7,8 +7,12 @@
  *   BASE_URL=http://localhost:3200 SITE_URL=https://www.example.com node scripts/seo/audit.ts
  *
  * `BASE_URL` is where the site is reachable now; `SITE_URL` is the public origin the pages should
- * name in their canonical links. Read-only: it only sends GET requests. `OUT=report.json` also
- * writes the full result as JSON. Exits with code 1 when any error (not warning) was found.
+ * name in their canonical links. Read-only: it only sends GET requests. `OUT=report.json`
+ * also writes the full result as JSON. Exits with code 1 when any error (not warning) was found.
+ *
+ * It also requests a spread-out sample of the image files the pages point at (`IMAGE_CHECK_LIMIT`,
+ * default 300) and fails on any that do not come back as an image. A page can have perfect markup
+ * and still show broken photos (a hosting image quota that ran out answered 402 for every one).
  */
 
 import { writeFileSync } from 'node:fs'
@@ -18,6 +22,7 @@ const SITE_URL = (process.env.SITE_URL ?? '').replace(/\/+$/, '')
 const OUT = process.env.OUT
 const CONCURRENCY = Number(process.env.CONCURRENCY ?? 6)
 const LINK_CHECK_LIMIT = Number(process.env.LINK_CHECK_LIMIT ?? 400)
+const IMAGE_CHECK_LIMIT = Number(process.env.IMAGE_CHECK_LIMIT ?? 300)
 
 type Issue = { level: 'error' | 'warn'; url: string; message: string }
 type Page = {
@@ -37,6 +42,8 @@ type Page = {
   images: number
   imagesWithoutAlt: number
   imagesEmptyAlt: number
+  /** Distinct file addresses the page's `<img>` tags point at (`src` and the first `srcset` entry). */
+  imageSources: string[]
   links: string[]
   words: number
 }
@@ -116,6 +123,16 @@ function parsePage(url: string, status: number, html: string): Page {
   const images = [...body.matchAll(/<img\s[^>]*>/gi)].map((match) => match[0])
   const imagesWithoutAlt = images.filter((tag) => !/\salt=/i.test(tag)).length
   const imagesEmptyAlt = images.filter((tag) => /\salt=(""|'')/i.test(tag)).length
+  const imageSources = [
+    ...new Set(
+      images
+        .flatMap((tag) => [
+          attr(tag, 'src'),
+          attr(tag, 'srcset').split(',')[0]?.trim().split(/\s+/)[0],
+        ])
+        .filter((source): source is string => Boolean(source) && !source?.startsWith('data:')),
+    ),
+  ]
 
   const links = [...body.matchAll(/<a\s[^>]*>/gi)]
     .map((match) => attr(match[0], 'href'))
@@ -143,6 +160,7 @@ function parsePage(url: string, status: number, html: string): Page {
     images: images.length,
     imagesWithoutAlt,
     imagesEmptyAlt,
+    imageSources,
     links,
     words: text.split(/\s+/).filter((word) => /\w/.test(word)).length,
   }
@@ -304,6 +322,46 @@ async function main() {
     `internal links: ${linkTargets.size} distinct targets outside the sitemap, ${toCheck.length} checked`,
   )
 
+  // Image files: the first page that uses each one, then an evenly spread sample of them.
+  const imageOwners = new Map<string, string>()
+  for (const page of pages) {
+    for (const source of page.imageSources) {
+      let target: URL
+      try {
+        target = new URL(source, page.url)
+      } catch {
+        continue
+      }
+      if (!imageOwners.has(target.href)) imageOwners.set(target.href, page.url)
+    }
+  }
+
+  const imageUrls = [...imageOwners.keys()]
+  const stride = Math.max(1, Math.ceil(imageUrls.length / IMAGE_CHECK_LIMIT))
+  const imageSample = imageUrls.filter((_, index) => index % stride === 0)
+  let brokenImages = 0
+  await mapLimit(imageSample, CONCURRENCY, async (imageUrl) => {
+    const local = toLocal(imageUrl)
+    // GET, not HEAD: Payload's media route does not answer HEAD. Only the headers are needed, so
+    // the body is dropped unread.
+    const response = await fetch(local, { redirect: 'follow' })
+    await response.body?.cancel()
+
+    const type = response.headers.get('content-type') ?? ''
+    if (response.status !== 200 || !type.startsWith('image/')) {
+      brokenImages++
+      const path = new URL(imageUrl).pathname + new URL(imageUrl).search
+      report(
+        'error',
+        imageOwners.get(imageUrl) ?? imageUrl,
+        `image does not load (${response.status} ${type.split(';')[0] || 'no content type'}) @ ${path.slice(0, 90)}`,
+      )
+    }
+  })
+  console.log(
+    `image files: ${imageUrls.length} distinct, ${imageSample.length} checked, ${brokenImages} failing`,
+  )
+
   // Fixed checks: icons, manifest, share card, 404 behaviour, old-address redirects.
   const fixed: Array<
     [string, (status: number, type: string, location: string, text: string) => string | null]
@@ -393,6 +451,7 @@ async function main() {
     const counts = new Map<string, { n: number; example: string }>()
     for (const issue of list) {
       const key = issue.message
+        .replace(/ @ .*$/, '') // the file path after " @ " is the example, not part of the kind
         .replace(/\d+/g, '#')
         .replace(/"[^"]*"/g, '"…"')
         .replace(/https?:\/\/\S+/g, '<url>')

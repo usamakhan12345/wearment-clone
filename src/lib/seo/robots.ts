@@ -9,7 +9,7 @@ type RobotsInput = {
 /**
  * robots.txt. Product photos are served from `/api/media/`, which sits under the otherwise blocked
  * `/api/`: the longer rule wins, so Google Images can still fetch them. `/_next/` is deliberately
- * not blocked either, because optimised images are requested through `/_next/image`.
+ * not blocked either: Google needs the page's scripts and styles to render it.
  */
 export function buildRobots({ origin, indexable }: RobotsInput): MetadataRoute.Robots {
   if (!indexable) return { rules: [{ userAgent: '*', disallow: '/' }] }

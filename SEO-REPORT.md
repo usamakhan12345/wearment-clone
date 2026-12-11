@@ -8,7 +8,8 @@ Zier Collections is a real brand with real products.
 
 **Nothing was written to the database.** No migration was run. The new CMS fields are optional and a
 MongoDB-backed Payload needs no migration for them. The only database access was reads (audit, dry run).
-Nothing has been committed or pushed.
+The first round of changes is committed and deployed; the follow-up audit of the live site (image
+outage, build fix, audit tool) is local until you commit and push it.
 
 Companion document: [`docs/seo-playbook.md`](docs/seo-playbook.md) (go-live checklist, Search Console,
 GA4, keyword map, brand/entity work, backlink plan).
@@ -28,7 +29,8 @@ and the catalog's titles and descriptions.
 Canonical links, Open Graph and Twitter tags on every page, `robots.txt` and sitemap with product photos,
 noindex on localhost / search / wishlist / filtered and sorted listings, Organization + WebSite +
 Product + BreadcrumbList data, Google verification (file and meta tag), one `<h1>` per page, the `/og`
-share card, hero image preloading, `next/image` with `sizes`.
+share card, hero image preloading, `next/image` with `sizes` (the optimiser itself turned out to be
+broken on the live site; see the Images row below).
 
 ### Fixed or added
 
@@ -51,8 +53,9 @@ share card, hero image preloading, `next/image` with `sizes`.
 | Sitemap | Would list a document an editor marked noindex | Excludes noindex documents; uses clean page slugs | `lib/seo/sitemap.ts` |
 | Analytics | No Google Analytics | GA4 loads only for a valid `G-…` ID saved in Site settings > SEO and only on the public live address. Events: `add_to_cart`, `generate_lead` (every WhatsApp link). Vercel Analytics stays | `components/analytics/`, `lib/analytics.ts` |
 | Performance (TTFB) | Every page needed 3-7 database round trips; first byte took 0.75-1.8 s on the local build | CMS reads are cached for 60 s and cleared the moment an editor saves (see section 4) | `services/cached.ts`, `hooks/revalidate-cms.ts` |
-| Performance (images) | WebP only; optimised copies expired after the default period | AVIF first, WebP fallback; optimised copies kept for a month | `next.config.ts` |
-| Tooling | No way to re-check SEO after changes | `npm run seo:audit` crawls a running site and checks 20+ rules (below) | `scripts/seo/audit.ts` |
+| **Images (critical, found in the follow-up audit of the live site)** | Every photo on the live site answered `402 Payment Required` (`OPTIMIZED_IMAGE_REQUEST_PAYMENT_REQUIRED`): Vercel's image optimiser has a monthly quota on the free plan and it was used up. The hero banner was blank, the logo was a broken icon and no product photo showed, for visitors and for Google. The page markup was fine, so the first audit did not notice | Photos are now served as stored from `/api/media/file/<name>` (already WebP, capped at 2000 px, 640 px `card` rendition for grids, `immutable` cache headers, cached by Vercel's CDN), so no quota can break them again. Verified on a production build: 0 failing image files out of 275 sampled, screenshots show hero, logo and products | `next.config.ts` (`images.unoptimized`) |
+| Tooling | No way to re-check SEO after changes | `npm run seo:audit` crawls a running site and checks 20+ rules (below). It now also requests a spread-out sample of the image files (`IMAGE_CHECK_LIMIT`, default 300) and fails on any that is not served as an image, so this kind of outage is caught | `scripts/seo/audit.ts` |
+| Build | The two brand image scripts import `./shared.ts`, which `tsc` rejects; the next `next build` (and a Vercel deploy) would have failed once they were committed | `allowImportingTsExtensions` in `tsconfig.json` (safe: the project is `noEmit`) | `tsconfig.json` |
 
 ### Decided against
 - **hreflang**: one language, one market. Add only if localized pages ever exist.
@@ -183,6 +186,12 @@ Analytics 4 measurement ID", and a read-only `legacyHandles` list on products.
    when convenient.
 10. **Logo file name** is `Gemini_Generated_Image_...webp`; re-upload the logo with a descriptive name
     (for example `zier-collections-logo.webp`) when you next touch it. Nothing breaks if you do not.
+11. **Stale announcement bar.** Every page opens with "11.11 SALE IS LIVE! RS 300 OFF ON NIGHT WEAR",
+    a sale that ended on 11 November. Visitors see an expired offer and it is the first text Google
+    reads on each page. Change or remove it in the admin under Globals > Header > Announcement > Messages.
+12. **Upload the share image.** `zier-og-image.png` (project root, 1200x630) is not used until it is
+    uploaded in Site settings > SEO > Default share image; until then links shared on WhatsApp and
+    Facebook show the generated `/og` card.
 
 ### B. Outside the code (details in `docs/seo-playbook.md`)
 Domain and `SITE_URL`; one address (`www` or not) with a 301 from the other; DNS TXT record for Search
@@ -200,6 +209,8 @@ reviews; backlinks and brand mentions; a Facebook username so the profile addres
 ## 8. Roadmap
 
 ### Critical (before or at launch)
+0. Commit, push and deploy the image fix, then open the live site and check the hero, logo and product
+   photos (`npm run seo:audit` against the live address must report `0 failing` image files).
 1. Real domain with HTTPS, `SITE_URL` set on Vercel, one canonical host, redeploy.
 2. Verify in Google Search Console (DNS TXT), submit `/sitemap.xml`, request indexing of the home page
    and collections.

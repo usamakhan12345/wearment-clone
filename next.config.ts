@@ -9,12 +9,14 @@ const nextConfig: NextConfig = {
   // The framework name is not something visitors or crawlers need to be told.
   poweredByHeader: false,
   images: {
-    // Payload serves uploaded media through its REST API.
-    localPatterns: [{ pathname: '/api/media/file/**' }],
-    // AVIF is the smallest format browsers can show, WebP the fallback; smaller photos help LCP.
-    formats: ['image/avif', 'image/webp'],
-    // Uploaded photos get a new file name when replaced, so optimised copies can be kept for a month.
-    minimumCacheTTL: 60 * 60 * 24 * 31,
+    // Photos are served as stored, straight from /api/media/file/<name>, not through Vercel's
+    // `/_next/image` optimiser. That optimiser has a monthly quota on the free plan; once it was
+    // used up every request answered `402 OPTIMIZED_IMAGE_REQUEST_PAYMENT_REQUIRED` and the whole
+    // storefront (hero, logo, product photos) showed broken images to visitors and to Google.
+    // Nothing is lost by skipping it: uploads are already converted to WebP and capped at 2000px,
+    // grids use the 640px `card` rendition (see collections/Media.ts), and the media route sends
+    // `immutable` cache headers so Vercel's CDN and browsers keep every file.
+    unoptimized: true,
   },
   sassOptions: {
     // Lets any .scss file do `@use 'abstracts' as *;` regardless of its depth.

@@ -152,6 +152,11 @@ Run the audit against the live site:
 BASE_URL=https://www.<your-domain> SITE_URL=https://www.<your-domain> npm run seo:audit
 ```
 
+The audit also requests a sample of the product photos. If it reports `image does not load (402 …)`,
+the hosting plan's image quota is the cause: the site is configured to serve photos directly
+(`images.unoptimized` in `next.config.ts`) precisely so that cannot happen, so check that setting
+first. Open the home page in a private window and look at the hero, logo and a product page as well.
+
 ## 8. Rich results and what is deliberately not marked up
 
 - **Product** structured data (price in PKR, availability, brand, images, sizes as variants, 7-day
